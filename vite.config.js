@@ -28,6 +28,7 @@ export default defineConfig({
         faq: page("./faq.html"),
         signup: page("./signup.html"),
         login: page("./login.html"),
+        packages: page("./packages.html"),
       },
     },
   },

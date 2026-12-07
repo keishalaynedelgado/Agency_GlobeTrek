@@ -1,0 +1,258 @@
+/* ===== GlobeTrek — Tour Packages page ===== */
+
+.packages-body {
+  background: #eaf3fb;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Hero (photo + title + search) ---------- */
+.packages-hero {
+  position: relative;
+  isolation: isolate;
+  /* slide up underneath the floating header */
+  margin-top: -88px;
+  padding: 170px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  text-align: center;
+  color: var(--white);
+  background: #3b4f6b;
+  overflow: hidden;
+}
+.packages-hero > img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.packages-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(6, 26, 44, 0.55) 0%, rgba(6, 26, 44, 0.3) 45%, rgba(6, 26, 44, 0.6) 100%);
+}
+.packages-hero h1 {
+  font-size: clamp(36px, 5vw, 60px);
+  font-weight: 500;
+  letter-spacing: 2px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.package-search {
+  position: relative;
+  width: min(100%, 420px);
+}
+.package-search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 48px 0 20px;
+  border: none;
+  border-radius: 999px;
+  font: 500 15px var(--font);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+}
+.package-search input::placeholder {
+  color: #6a7f92;
+}
+.package-search input:focus {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+.package-search input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.package-search svg {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 20px;
+  height: 20px;
+  translate: 0 -50%;
+  color: var(--navy);
+  pointer-events: none;
+}
+
+/* ---------- Package grid ---------- */
+.packages-list {
+  position: relative;
+  margin-top: -48px; /* cards overlap the bottom of the hero */
+  padding-bottom: 88px;
+}
+.package-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.package-card {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: 0 14px 32px rgba(11, 47, 74, 0.16);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.package-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 44px rgba(11, 47, 74, 0.24);
+}
+.package-card[hidden] {
+  display: none;
+}
+
+.package-photo {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-sm);
+  background: var(--sky-100);
+}
+.package-photo > img:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.tag {
+  position: absolute;
+  top: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+.tag--hot {
+  left: 10px;
+  color: var(--white);
+  background: #e23b3b;
+}
+.tag--open {
+  right: 10px;
+  color: #17602a;
+  background: #c8f2cf;
+}
+
+/* round flag overlapping the bottom of the photo */
+.package-flag {
+  position: absolute;
+  left: 50%;
+  bottom: -22px;
+  width: 46px;
+  height: 46px;
+  translate: -50% 0;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid var(--white);
+  background: var(--white);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+/* keep the stars / crescent of these flags inside the circle */
+.package-flag--left {
+  object-position: left center;
+}
+
+.package-body {
+  flex: 1;
+  padding: 32px 10px 16px;
+  text-align: center;
+}
+.package-body h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.package-body p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.package-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px;
+  padding: 12px 10px 4px;
+  border-top: 1px solid #e3ecf4;
+}
+.package-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: #d63c3c;
+}
+.package-link {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  white-space: nowrap;
+}
+.package-link span {
+  display: inline-block;
+  transition: transform 0.2s var(--ease);
+}
+.package-link:hover {
+  color: var(--teal);
+}
+.package-link:hover span {
+  transform: translateX(4px);
+}
+
+.package-empty {
+  margin-top: 24px;
+  padding: 28px;
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--white);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 980px) {
+  .package-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .packages-hero {
+    margin-top: -150px;
+    padding-top: 220px;
+  }
+}
+
+@media (max-width: 620px) {
+  .package-grid {
+    grid-template-columns: 1fr;
+  }
+  .packages-hero {
+    padding-bottom: 84px;
+  }
+}

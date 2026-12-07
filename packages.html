@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tour Packages — GlobeTrek</title>
+  <meta name="description" content="Browse GlobeTrek tour packages to China, Malaysia, Korea, Japan, Singapore and Vietnam." />
+  <link rel="icon" href="/assets/images/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/packages.css" />
+</head>
+<body class="packages-body">
+  <!-- Navigation -->
+  <header class="site-header site-header--bar">
+    <a href="/" class="logo" aria-label="GlobeTrek home">
+      <img src="/assets/images/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+    </a>
+
+    <nav class="nav-links" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/packages.html" aria-current="page">Packages</a>
+      <a href="/about.html">About Us</a>
+      <a href="/contacts.html">Contacts</a>
+      <a href="/faq.html">FAQ</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a href="/login.html" class="btn btn-ghost">Log In</a>
+      <a href="/signup.html" class="btn btn-primary">Sign Up</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero with search -->
+    <section class="packages-hero">
+      <img src="/assets/images/about-hero.jpg" alt="" />
+      <h1>Tour Packages</h1>
+      <form class="package-search" role="search" onsubmit="return false">
+        <label class="visually-hidden" for="package-query">Search packages</label>
+        <input id="package-query" type="search" placeholder="Search..." autocomplete="off" />
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      </form>
+    </section>
+
+    <!-- Package cards -->
+    <section class="packages-list container" aria-label="Tour packages">
+      <ul class="package-grid" id="package-grid">
+        <li class="package-card" id="china" data-search="china beijing shanghai great wall chongqing">
+          <div class="package-photo">
+            <img src="/assets/images/china.jpg" alt="Shanghai skyline at sunset" loading="lazy" />
+            <span class="tag tag--hot">Best Seller</span>
+            <span class="tag tag--open">Available</span>
+            <img class="package-flag package-flag--left" src="/assets/flags/china.svg" alt="" />
+          </div>
+          <div class="package-body">
+            <h2>China</h2>
+            <p>Walk the Great Wall, cruise past Shanghai's skyline and explore ancient temples.</p>
+          </div>
+          <div class="package-foot">
+            <span class="package-price">$1,000 – $1,500</span>
+            <a href="/contacts.html" class="package-link" aria-label="Explore the China package">Explore Now <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+
+        <li class="package-card" id="malaysia" data-search="malaysia kuala lumpur batu caves langkawi">
+          <div class="package-photo">
+            <img src="/assets/images/malaysia.jpg" alt="Golden statue at the Batu Caves" loading="lazy" />
+            <span class="tag tag--hot">Popular</span>
+            <span class="tag tag--open">Available</span>
+            <img class="package-flag package-flag--left" src="/assets/flags/malaysia.svg" alt="" />
+          </div>
+          <div class="package-body">
+            <h2>Malaysia</h2>
+            <p>Climb the Batu Caves, see Kuala Lumpur's towers and unwind on island beaches.</p>
+          </div>
+          <div class="package-foot">
+            <span class="package-price">$1,500 – $1,800</span>
+            <a href="/contacts.html" class="package-link" aria-label="Explore the Malaysia package">Explore Now <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+
+        <li class="package-card" id="korea" data-search="korea south korea seoul busan jeju cherry blossom">
+          <div class="package-photo">
+            <img src="/assets/images/korea.jpg" alt="Traditional Korean pavilion with cherry blossoms" loading="lazy" />
+            <span class="tag tag--hot">New</span>
+            <span class="tag tag--open">Available</span>
+            <img class="package-flag" src="/assets/flags/korea.svg" alt="" />
+          </div>
+          <div class="package-body">
+            <h2>Korea</h2>
+            <p>Royal palaces, cherry blossom season and the buzzing streets of Seoul.</p>
+          </div>
+          <div class="package-foot">
+            <span class="package-price">$1,000 – $1,500</span>
+            <a href="/contacts.html" class="package-link" aria-label="Explore the Korea package">Explore Now <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+
+        <li class="package-card" id="japan" data-search="japan tokyo kyoto osaka fuji">
+          <div class="package-photo">
+            <img src="/assets/images/japan.jpg" alt="Pagoda with Mount Fuji behind" loading="lazy" />
+            <span class="tag tag--hot">Popular</span>
+            <span class="tag tag--open">Available</span>
+            <img class="package-flag" src="/assets/flags/japan.svg" alt="" />
+          </div>
+          <div class="package-body">
+            <h2>Japan</h2>
+            <p>Mt. Fuji views, Kyoto's temples and Tokyo's neon nights in one trip.</p>
+          </div>
+          <div class="package-foot">
+            <span class="package-price">$1,500 – $2,000</span>
+            <a href="/contacts.html" class="package-link" aria-label="Explore the Japan package">Explore Now <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+
+        <li class="package-card" id="singapore" data-search="singapore marina bay sentosa merlion">
+          <div class="package-photo">
+            <img src="/assets/images/singapore.jpg" alt="Merlion statue facing Marina Bay Sands" loading="lazy" />
+            <span class="tag tag--hot">Hot Deal</span>
+            <span class="tag tag--open">Available</span>
+            <img class="package-flag package-flag--left" src="/assets/flags/singapore.svg" alt="" />
+          </div>
+          <div class="package-body">
+            <h2>Singapore</h2>
+            <p>Marina Bay, Gardens by the Bay and family fun on Sentosa Island.</p>
+          </div>
+          <div class="package-foot">
+            <span class="package-price">$1,200 – $1,600</span>
+            <a href="/contacts.html" class="package-link" aria-label="Explore the Singapore package">Explore Now <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+
+        <li class="package-card" id="vietnam" data-search="vietnam da nang golden bridge hanoi ha long hoi an">
+          <div class="package-photo">
+            <img src="/assets/images/vietnam.jpg" alt="Golden Bridge held up by giant stone hands" loading="lazy" />
+            <span class="tag tag--hot">New</span>
+            <span class="tag tag--open">Available</span>
+            <img class="package-flag" src="/assets/flags/vietnam.svg" alt="" />
+          </div>
+          <div class="package-body">
+            <h2>Vietnam</h2>
+            <p>Cross Da Nang's Golden Bridge, sail Ha Long Bay and stroll lantern-lit Hoi An.</p>
+          </div>
+          <div class="package-foot">
+            <span class="package-price">$800 – $1,200</span>
+            <a href="/contacts.html" class="package-link" aria-label="Explore the Vietnam package">Explore Now <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+      </ul>
+
+      <p class="package-empty" id="package-empty" hidden>
+        No packages match “<span id="package-empty-term"></span>”. Try another destination.
+      </p>
+    </section>
+  </main>
+
+  <!-- ===== Footer: FAQ + Contacts ===== -->
+  <footer class="site-footer" id="faq">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="/" class="logo-tile" aria-label="GlobeTrek home"><img src="/assets/images/logo-globetrek.png" alt="GlobeTrek Booking" width="420" height="398" /></a>
+        <p>Flights, hotels, tours and travel requirements, handled for you so you can focus on making memories.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>FAQ</h3>
+        <div class="faq-links">
+          <ul>
+            <li><a href="/faq.html#booking">Booking</a></li>
+            <li><a href="/faq.html#payment">Payment</a></li>
+            <li><a href="/faq.html#requirements">Requirements</a></li>
+            <li><a href="/faq.html#cancellation">Cancellation &amp; Changes</a></li>
+          </ul>
+          <ul>
+            <li><a href="/faq.html#package-details">Package Details</a></li>
+            <li><a href="/faq.html#confirmation">Confirmation</a></li>
+            <li><a href="/contacts.html">Customer Support</a></li>
+            <li><a href="/packages.html">Destinations</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h3>Contacts</h3>
+        <ul class="contact-list">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="m3 6 9 7 9-7" /></svg>
+            <a href="mailto:globetrekbooking@gmail.com">globetrekbooking@gmail.com</a>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" /></svg>
+            <a href="tel:+639002263268">+63 900 226 3268</a>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+            <span>Carmen, Santos Street,<br />Cagayan De Oro City</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 GlobeTrek Booking</span>
+      <span>Explore · Experience · Remember</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/packages.js"></script>
+  <script type="module" src="/js/session.js"></script>
+</body>
+</html>
