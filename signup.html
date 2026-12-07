@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — GlobeTrek</title>
+  <meta name="description" content="Create your GlobeTrek account to book flights, hotels and tours." />
+  <link rel="icon" href="/assets/images/logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/auth.css" />
+</head>
+<body>
+  <main class="auth-page">
+    <a href="/" class="auth-back" aria-label="Back to home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+    </a>
+
+    <section class="auth-card" aria-labelledby="auth-title">
+      <!-- Illustration: suitcase with a mountain view -->
+      <div class="auth-art auth-art--signup">
+        <img src="/assets/images/signup-luggage.jpg" alt="" width="900" height="1185" />
+      </div>
+
+      <div class="auth-body">
+        <h1 id="auth-title">Create an account</h1>
+        <p class="auth-switch">Already have an account? <a href="/login.html">Log in</a></p>
+
+        <form class="auth-form" id="signup-form" novalidate>
+          <div class="auth-row">
+            <div class="field">
+              <input type="text" name="firstName" placeholder="First Name" aria-label="First name" autocomplete="given-name" maxlength="60" required />
+              <span class="field-error" data-error-for="firstName"></span>
+            </div>
+            <div class="field">
+              <input type="text" name="lastName" placeholder="Last Name" aria-label="Last name" autocomplete="family-name" maxlength="60" required />
+              <span class="field-error" data-error-for="lastName"></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <input type="email" name="email" placeholder="Enter Your Email" aria-label="Email" autocomplete="email" maxlength="254" required />
+            <span class="field-error" data-error-for="email"></span>
+          </div>
+
+          <div class="field field--password">
+            <input type="password" name="password" placeholder="Enter Your Password" aria-label="Password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            <button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false">
+              <svg class="icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+              <svg class="icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+            </button>
+            <span class="field-error" data-error-for="password"></span>
+          </div>
+
+          <div class="field field--password">
+            <input type="password" name="confirmPassword" placeholder="Confirm Password" aria-label="Confirm password" autocomplete="new-password" maxlength="128" required />
+            <button type="button" class="pw-toggle" aria-label="Show password" aria-pressed="false">
+              <svg class="icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+              <svg class="icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+            </button>
+            <span class="field-error" data-error-for="confirmPassword"></span>
+          </div>
+
+          <div>
+            <label class="auth-check">
+              <input type="checkbox" name="terms" required />
+              <span>I agree to the <a href="/faq.html">terms &amp; condition</a></span>
+            </label>
+            <span class="field-error" data-error-for="terms"></span>
+          </div>
+
+          <button type="submit" class="auth-submit">Sign Up</button>
+          <p class="auth-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

@@ -7,9 +7,13 @@
     "start": "vite --open",
     "dev": "vite --open",
     "build": "vite build",
-    "preview": "vite preview --open"
+    "preview": "vite preview --open",
+    "serve": "node server/index.js"
   },
   "devDependencies": {
     "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }
