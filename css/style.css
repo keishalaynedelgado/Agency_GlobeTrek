@@ -87,8 +87,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 .logo img {
-  width: 80px;
-  height: auto;
+  width: auto;
+  height: 52px;
 }
 .nav-links {
   display: flex;
@@ -320,7 +320,7 @@
     border-radius: 28px;
   }
 
-  .logo img { width: clamp(80px, 4.8vw, 92px); }
+  .logo img { height: clamp(52px, 3.3vw, 60px); }
   .nav-links {
     gap: clamp(34px, 2.6vw, 48px);
     margin-left: clamp(72px, 5.5vw, 110px);
