@@ -1,0 +1,284 @@
+/* ===== GlobeTrek — About Us page ===== */
+
+.about-body {
+  background:
+    radial-gradient(900px 500px at 15% 0%, rgba(90, 180, 209, 0.28), transparent 70%),
+    radial-gradient(800px 600px at 100% 60%, rgba(168, 207, 242, 0.18), transparent 70%),
+    linear-gradient(180deg, #0a3550 0%, #1a5275 45%, var(--deep) 82%);
+}
+
+.about-page {
+  padding: 48px 0 96px;
+  color: var(--white);
+}
+
+.eyebrow--light {
+  color: #9fd6ee;
+}
+
+/* ---------- Bento grid ---------- */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+}
+.tile {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.about-hero { grid-column: span 7; }
+.trust      { grid-column: span 5; }
+.choose     { grid-column: span 5; }
+.promise    { grid-column: span 7; }
+
+.tile h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* ---------- Photo cards (About Us / Our Promise) ---------- */
+.photo-card {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 40px;
+}
+.photo-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform 0.8s var(--ease);
+}
+.photo-card:hover > img {
+  transform: scale(1.04);
+}
+/* darkening so white text stays readable */
+.photo-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(3, 20, 35, 0.05) 0%, rgba(3, 20, 35, 0.35) 40%, rgba(3, 20, 35, 0.78) 100%);
+}
+.photo-card-body {
+  max-width: 520px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.photo-card-body > p:last-child {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.about-hero {
+  min-height: 480px;
+  /* fallback until about-hero.jpg is added */
+  background: linear-gradient(165deg, #5fb8b0 0%, #1f8f9e 45%, #1d5c55 100%);
+}
+.about-hero h1 {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.4vw, 54px);
+  font-weight: 500;
+  line-height: 1.05;
+}
+.about-hero h1 em {
+  font-weight: 400;
+  color: #bfe6f5;
+}
+
+.promise {
+  min-height: 340px;
+  /* fallback until promise.jpg is added */
+  background: linear-gradient(170deg, #3f3b6e 0%, #a55b6b 55%, #e8945a 100%);
+}
+.promise-foot {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  opacity: 0.8;
+}
+
+/* ---------- Why trust us ---------- */
+.trust {
+  display: flex;
+  flex-direction: column;
+  background: var(--sky-50);
+  color: var(--text);
+}
+.trust-photos {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 180px;
+  /* fallback blocks until photos are added */
+  background:
+    linear-gradient(135deg, #cfe2f2, #9cbedb) left / 50% 100% no-repeat,
+    linear-gradient(135deg, #7d9fbf, #45698c) right / 50% 100% no-repeat;
+}
+.trust-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.trust-badge {
+  position: absolute;
+  left: 32px;
+  bottom: -30px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  background: var(--navy-2);
+  border: 4px solid var(--sky-50);
+  box-shadow: var(--shadow-sm);
+}
+.trust-badge svg {
+  width: 28px;
+  height: 28px;
+}
+.tile-body {
+  padding: 46px 32px 32px;
+}
+.trust h2 {
+  color: var(--navy);
+}
+.trust p {
+  margin-top: 10px;
+  color: var(--text-muted);
+}
+
+.check-list {
+  margin-top: 18px;
+  display: grid;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check-list li::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E")
+      center / 13px no-repeat,
+    var(--teal);
+}
+
+/* ---------- Why choose us ---------- */
+.choose {
+  padding: 36px 32px;
+  background: linear-gradient(160deg, #2f78a6 0%, var(--navy-2) 100%);
+  color: var(--white);
+}
+.choose-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.choose-logo {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+.choose-logo img {
+  width: 76px;
+}
+.choose > p {
+  margin-top: 20px;
+  color: rgba(255, 255, 255, 0.88);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.chips li {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* ---------- Call to action band ---------- */
+.cta-band {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 36px 40px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(400px 200px at 90% 0%, rgba(245, 166, 35, 0.35), transparent 70%),
+    linear-gradient(120deg, var(--teal) 0%, #2b8fc9 100%);
+  box-shadow: var(--shadow);
+}
+.cta-band h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.cta-band p {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .about-hero,
+  .trust,
+  .choose,
+  .promise { grid-column: 1 / -1; }
+  .about-hero { min-height: 420px; }
+}
+
+@media (max-width: 560px) {
+  .about-page { padding-top: 28px; }
+  .photo-card { padding: 28px 24px; }
+  .tile-body { padding: 44px 24px 28px; }
+  .choose { padding: 28px 24px; }
+  .choose-logo { width: 72px; height: 72px; }
+  .choose-logo img { width: 58px; }
+  .cta-band { padding: 28px 24px; }
+  .cta-band h2 { font-size: 26px; }
+}

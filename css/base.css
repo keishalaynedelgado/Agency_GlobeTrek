@@ -1,0 +1,503 @@
+/* ===== GlobeTrek — shared styles (all pages) ===== */
+
+:root {
+  /* Brand colours (taken from the logo) */
+  --navy: #0b2f4a;
+  --navy-2: #134a70;
+  --heading: #16446b;
+  --blue: #2b8fc9;
+  --teal: #1f7fae;
+  --teal-hover: #186a92;
+  --sun: #f5a623;
+  --leaf: #4caf50;
+
+  /* Surfaces */
+  --deep: #062a45;
+  --bg-top: #6a9cc6;
+  --bg-bottom: var(--deep);
+  --sky-50: #f1f8fe;
+  --sky-100: #dcecfa;
+  --card: #a8cff2;
+  --steel: #5f8fb8;
+  --white: #ffffff;
+
+  /* Text */
+  --text: #0b2f4a;
+  --text-muted: #3f5f7c;
+  --text-on-dark: rgba(255, 255, 255, 0.82);
+
+  /* Type */
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+
+  /* Shape & depth */
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 28px;
+  --shadow-sm: 0 4px 12px rgba(3, 25, 45, 0.12);
+  --shadow: 0 14px 34px rgba(3, 25, 45, 0.22);
+  --shadow-lg: 0 24px 60px rgba(3, 25, 45, 0.35);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --container: 1120px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--deep);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+ul {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.container {
+  width: min(100% - 48px, var(--container));
+  margin-inline: auto;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* ===================================================================
+   Header / navigation (same markup on every page)
+   =================================================================== */
+.site-header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+/* Inner pages: header floats in a transparent "glass" bar that stays
+   at the top while scrolling (content blurs behind it). */
+.site-header--bar {
+  position: sticky;
+  top: 14px;
+  z-index: 50;
+  width: min(100% - 32px, var(--container));
+  margin: 20px auto 0;
+  padding: 8px 10px 8px 10px;
+  border-radius: 999px;
+  color: var(--white);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    0 12px 32px rgba(0, 10, 25, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+/* Light variant for pages with a light background (Contacts) */
+.site-header--light {
+  color: var(--navy);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.25));
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 12px 32px rgba(11, 47, 74, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.logo img {
+  width: 92px;
+  height: auto;
+}
+/* logo sits on a small white tile so its navy lettering reads on dark glass */
+.site-header--bar .logo {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+}
+.site-header--bar .logo img {
+  width: 64px;
+}
+.site-header--light .logo {
+  background: transparent;
+}
+
+.nav-links {
+  display: flex;
+  gap: 6px;
+  margin-left: 24px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.nav-links a {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  transition: background 0.2s, color 0.2s;
+}
+.nav-links a:hover {
+  color: var(--navy);
+  background: rgba(11, 47, 74, 0.07);
+}
+.nav-links a[aria-current="page"] {
+  color: var(--navy);
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.6);
+}
+/* links on dark glass */
+.site-header--bar .nav-links a {
+  color: rgba(255, 255, 255, 0.72);
+}
+.site-header--bar .nav-links a:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+}
+.site-header--bar .nav-links a[aria-current="page"] {
+  color: var(--white);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+/* links on light glass */
+.site-header--light .nav-links a {
+  color: var(--text-muted);
+}
+.site-header--light .nav-links a:hover {
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.45);
+}
+.site-header--light .nav-links a[aria-current="page"] {
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* Small header buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  font: 600 14px/1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--ease);
+}
+.btn-ghost {
+  color: var(--navy);
+  border-color: rgba(11, 47, 74, 0.25);
+  background: transparent;
+}
+.btn-ghost:hover {
+  border-color: var(--navy);
+  background: rgba(255, 255, 255, 0.5);
+}
+.btn-primary {
+  color: var(--white);
+  background: var(--teal);
+}
+.btn-primary:hover {
+  background: var(--teal-hover);
+}
+/* buttons on dark glass: outlined white + solid white */
+.site-header--bar .btn-ghost {
+  color: var(--white);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.site-header--bar .btn-ghost:hover {
+  border-color: var(--white);
+  background: rgba(255, 255, 255, 0.1);
+}
+.site-header--bar .btn-primary {
+  color: var(--navy);
+  background: var(--white);
+}
+.site-header--bar .btn-primary:hover {
+  background: var(--sky-100);
+}
+/* buttons on light glass: navy outline + solid navy */
+.site-header--light .btn-ghost {
+  color: var(--navy);
+  border-color: rgba(11, 47, 74, 0.28);
+}
+.site-header--light .btn-ghost:hover {
+  border-color: var(--navy);
+  background: rgba(255, 255, 255, 0.5);
+}
+.site-header--light .btn-primary {
+  color: var(--white);
+  background: var(--navy);
+}
+.site-header--light .btn-primary:hover {
+  background: var(--navy-2);
+}
+
+/* Round "deals" icon button with notification dot */
+.icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), background 0.2s;
+}
+.icon-btn:hover {
+  transform: rotate(-8deg) scale(1.06);
+  background: var(--white);
+}
+.icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.site-header--bar .icon-btn {
+  background: var(--sky-100);
+}
+.icon-btn .dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px var(--white);
+}
+
+/* Big navy pill CTA (PACKAGES, BOOK NOW) */
+.btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 30px 16px 34px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--white);
+  font: 700 15px/1 var(--font);
+  letter-spacing: 0.4px;
+  box-shadow: 0 10px 24px rgba(11, 47, 74, 0.3);
+  transition: transform 0.25s var(--ease), background 0.2s, box-shadow 0.25s;
+}
+.btn-pill svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.25s var(--ease);
+}
+.btn-pill:hover {
+  background: var(--navy-2);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(11, 47, 74, 0.38);
+}
+.btn-pill:hover svg {
+  transform: translateX(4px);
+}
+.btn-pill--light {
+  background: var(--white);
+  color: var(--navy);
+}
+.btn-pill--light:hover {
+  background: var(--sky-100);
+}
+
+/* ===================================================================
+   Footer (same markup on every page)
+   =================================================================== */
+.site-footer {
+  background: var(--deep);
+  color: var(--text-on-dark);
+  padding: 64px 0 28px;
+  scroll-margin-top: 20px;
+  font-size: 15px;
+}
+.footer-inner {
+  display: grid;
+  grid-template-columns: 1.2fr 1.4fr 1fr;
+  gap: 48px;
+}
+.footer-brand .logo-tile {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+.footer-brand .logo-tile img {
+  width: 96px;
+  height: auto;
+}
+.footer-brand p {
+  margin-top: 16px;
+  max-width: 30ch;
+  line-height: 1.6;
+}
+.footer-col h3 {
+  margin-bottom: 18px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.faq-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+.faq-links li {
+  margin-bottom: 10px;
+}
+.site-footer a {
+  transition: color 0.2s;
+}
+.site-footer a:hover {
+  color: var(--white);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.contact-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.contact-list svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  color: var(--sun);
+}
+
+.footer-bottom {
+  margin-top: 48px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ===================================================================
+   Responsive (shared parts)
+   =================================================================== */
+@media (max-width: 900px) {
+  .site-header {
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+  .nav-links {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .site-header--bar {
+    border-radius: var(--radius);
+    padding: 12px 16px;
+  }
+  .footer-inner {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .nav-links {
+    font-size: 14px;
+    gap: 2px;
+  }
+  .nav-links a {
+    padding: 6px 10px;
+  }
+  .nav-actions .btn-ghost {
+    display: none;
+  }
+  .footer-inner {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

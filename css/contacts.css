@@ -1,0 +1,140 @@
+/* ===== GlobeTrek — Contacts page ===== */
+
+.contacts-page {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Top (light) half ---------- */
+.contacts-top {
+  position: relative;
+  overflow: clip;
+  padding: 0 24px 200px;
+  text-align: center;
+  background:
+    radial-gradient(500px 260px at 85% 20%, rgba(255, 214, 140, 0.55), transparent 70%),
+    radial-gradient(600px 300px at 10% 90%, rgba(255, 255, 255, 0.6), transparent 70%),
+    linear-gradient(180deg, #e3f0fb 0%, #b4d4ee 100%);
+}
+.contacts-intro {
+  max-width: 620px;
+  margin: 72px auto 0;
+}
+.contacts-intro h1 {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(42px, 6vw, 64px);
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--navy);
+}
+.contacts-intro h1 em {
+  font-weight: 400;
+  color: var(--blue);
+}
+.contacts-intro p {
+  margin-top: 18px;
+  font-size: 17px;
+  color: var(--text-muted);
+}
+
+/* ---------- Bottom (blue) half ---------- */
+.contacts-bottom {
+  background: linear-gradient(180deg, var(--steel) 0%, #2f5f88 55%, var(--deep) 100%);
+  padding: 0 24px 96px;
+}
+.contact-cards {
+  max-width: var(--container);
+  margin: -96px auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  text-align: center;
+}
+/* white cards that straddle the line between the two halves */
+.contact-cards li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 28px 32px;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.contact-cards li:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+}
+.contact-icon {
+  width: 84px;
+  height: 84px;
+  margin-top: -42px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  background: linear-gradient(150deg, #2f78a6, var(--navy));
+  border: 5px solid var(--white);
+  box-shadow: 0 10px 20px rgba(3, 25, 45, 0.25);
+}
+.contact-icon svg {
+  width: 34px;
+  height: 34px;
+}
+.contact-cards h2 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--navy);
+}
+.contact-note {
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.contact-value {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--navy);
+  word-break: break-word;
+}
+a.contact-value:hover {
+  color: var(--teal);
+}
+.contact-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--teal);
+}
+.contact-action::after {
+  content: "→";
+  transition: transform 0.25s var(--ease);
+}
+.contact-action:hover::after {
+  transform: translateX(4px);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .contact-cards {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    gap: 64px;
+  }
+}
+
+@media (max-width: 560px) {
+  .contacts-top { padding: 0 12px 180px; }
+  .contacts-intro { margin-top: 48px; padding: 0 12px; }
+  .contacts-intro p { font-size: 16px; }
+}

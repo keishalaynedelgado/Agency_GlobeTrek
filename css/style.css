@@ -1,0 +1,412 @@
+/* ===== GlobeTrek — Home page (shared styles live in base.css) ===== */
+
+/* ---------- Page: one screen, card centred ---------- */
+.page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  /* extra bottom room so the island's tip is never clipped */
+  padding: 72px 6vw 170px;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 520px at 50% 0%, rgba(150, 190, 225, 0.35), transparent 70%),
+    linear-gradient(180deg, #5d8bb6 0%, #2f5d86 45%, #0d2c47 80%, #071d31 100%);
+}
+
+/* ---------- Deals tag button (outside the card, top right) ---------- */
+.deals-btn {
+  position: absolute;
+  top: 28px;
+  right: 4vw;
+  z-index: 5;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  background: var(--navy);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: transform 0.25s var(--ease), background 0.2s;
+}
+.deals-btn:hover {
+  transform: translateY(-1px);
+  background: var(--navy-2);
+}
+.deals-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.deals-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+/* ---------- Main card ---------- */
+.hero-card {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  min-height: 600px;
+  padding: 30px 56px 0;
+  /* keeps the trip cards' negative margin inside, so they overhang the card */
+  display: flow-root;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #b3d6f4 0%, #a5cdf0 60%, #9cc6ec 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 30px 60px rgba(3, 20, 38, 0.45);
+}
+
+/* ---------- Nav ---------- */
+/* transparent "glass" bar */
+.nav {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  margin-inline: -22px;
+  padding: 8px 10px 8px 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.14));
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    0 10px 30px rgba(11, 47, 74, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.logo img {
+  width: 80px;
+  height: auto;
+}
+.nav-links {
+  display: flex;
+  gap: 34px;
+  margin-left: 72px;
+  font-size: 15px;
+  font-weight: 500;
+  /* reset the shared (inner-page) nav styles from base.css */
+  order: 0;
+  width: auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.nav-links a,
+.nav-links a:hover,
+.nav-links a[aria-current="page"] {
+  position: relative;
+  padding: 4px 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  color: var(--navy);
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
+}
+.nav-links a:hover,
+.nav-links a[aria-current="page"] {
+  opacity: 1;
+}
+.nav-links a:hover::after,
+.nav-links a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.nav-actions {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  height: 38px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+/* secondary: navy text on a soft frosted pill */
+.nav-btn--outline {
+  color: var(--navy);
+  border: 1.5px solid rgba(11, 47, 74, 0.28);
+  background: rgba(255, 255, 255, 0.35);
+}
+.nav-btn--outline:hover {
+  border-color: var(--navy);
+  background: rgba(255, 255, 255, 0.65);
+}
+/* primary: solid navy, matches the PACKAGES button */
+.nav-btn--solid {
+  color: var(--white);
+  background: var(--navy);
+  border: 1.5px solid var(--navy);
+  box-shadow: 0 6px 14px rgba(11, 47, 74, 0.25);
+}
+.nav-btn--solid:hover {
+  background: var(--navy-2);
+  border-color: var(--navy-2);
+}
+
+/* ---------- Hero copy ---------- */
+.hero-copy {
+  position: relative;
+  z-index: 3;
+  margin-top: 64px;
+  max-width: 520px;
+}
+.hero-copy h1 {
+  font-size: clamp(34px, 3.8vw, 46px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.5px;
+  color: #1d4f7a;
+}
+.hero-copy p {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(11, 47, 74, 0.75);
+}
+.packages-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 34px 0 0 48px;
+  padding: 16px 62px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  box-shadow: 0 10px 22px rgba(11, 47, 74, 0.3);
+  transition: background 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
+}
+.packages-btn:hover {
+  background: var(--navy-2);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(11, 47, 74, 0.35);
+}
+
+/* ---------- Upcoming trips ---------- */
+.upcoming {
+  position: relative;
+  z-index: 3;
+  margin-top: 64px;
+}
+.upcoming-title {
+  margin-bottom: 18px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: var(--white);
+  /* soft "echo" under the title, as in the design */
+  text-shadow: 0 9px 3px rgba(60, 100, 140, 0.28);
+}
+
+.trip-list {
+  display: flex;
+  gap: 14px;
+  /* cards hang over the bottom edge of the card */
+  margin-bottom: -56px;
+}
+.trip-card {
+  position: relative;
+  isolation: isolate;
+  width: 216px;
+  height: 172px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 16px;
+  box-shadow: 0 16px 30px rgba(3, 20, 38, 0.4);
+  transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease);
+}
+.trip-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 40px rgba(3, 20, 38, 0.5);
+}
+.trip-card img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+.trip-card:hover img {
+  transform: scale(1.05);
+}
+/* bottom fade so the label stays readable */
+.trip-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+}
+.trip-card span {
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Fallback colours shown until the photos are added to /images */
+.trip-china     { background: linear-gradient(160deg, #d9a07e, #9d5f72 60%, #4b3f63); }
+.trip-malaysia  { background: linear-gradient(160deg, #7f9a62, #3f5f3a 55%, #9c8340); }
+.trip-singapore { background: linear-gradient(160deg, #8fb0cc, #5d7f9f 55%, #34506d); }
+
+/* ---------- Floating island ---------- */
+.island {
+  position: absolute;
+  z-index: 2;
+  right: -24px;
+  top: 80px;
+  width: 50%;
+  max-width: 560px;
+  pointer-events: none;
+  filter: drop-shadow(0 30px 40px rgba(3, 20, 38, 0.45));
+  animation: float 7s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+
+/* ---------- Large screens: wider card, everything scales up ---------- */
+@media (min-width: 1200px) {
+  .page { padding: 72px 4vw 150px; }
+  .deals-btn { top: 14px; width: 46px; height: 46px; }
+
+  .hero-card {
+    max-width: 1440px;
+    min-height: 0;
+    padding: 34px clamp(56px, 4.4vw, 84px) 0;
+    border-radius: 28px;
+  }
+
+  .logo img { width: clamp(80px, 4.8vw, 92px); }
+  .nav-links {
+    gap: clamp(34px, 2.6vw, 48px);
+    margin-left: clamp(72px, 5.5vw, 110px);
+    font-size: clamp(15px, 1vw, 18px);
+  }
+  .nav-actions { gap: 14px; }
+  .nav-btn {
+    min-width: clamp(96px, 6.6vw, 124px);
+    height: clamp(38px, 2.3vw, 44px);
+    padding: 0 24px;
+    font-size: clamp(14px, 0.85vw, 15px);
+  }
+
+  .hero-copy {
+    margin-top: clamp(56px, 3vw, 56px);
+    max-width: clamp(520px, 38vw, 680px);
+  }
+  .hero-copy h1 { font-size: clamp(46px, 3.3vw, 62px); }
+  .hero-copy p {
+    margin-top: 18px;
+    font-size: clamp(15px, 1vw, 18px);
+  }
+  .packages-btn {
+    margin: clamp(30px, 2.2vw, 40px) 0 0 clamp(48px, 3.4vw, 64px);
+    padding: clamp(16px, 1vw, 19px) clamp(62px, 4vw, 78px);
+    font-size: clamp(13px, 0.8vw, 15px);
+  }
+
+  .upcoming { margin-top: clamp(56px, 3vw, 60px); }
+  .upcoming-title {
+    margin-bottom: 20px;
+    font-size: clamp(15px, 0.95vw, 18px);
+  }
+  .trip-list {
+    gap: clamp(14px, 1vw, 20px);
+    margin-bottom: clamp(-76px, -3.8vw, -56px);
+  }
+  .trip-card {
+    width: clamp(216px, 14vw, 270px);
+    height: auto;
+    aspect-ratio: 5 / 4;
+    border-radius: 18px;
+    padding-bottom: 20px;
+  }
+  .trip-card span { font-size: clamp(15px, 1vw, 18px); }
+
+  .island {
+    width: 46%;
+    max-width: 600px;
+    right: clamp(-44px, -2.2vw, -24px);
+    top: clamp(80px, 5vw, 96px);
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .hero-card { padding: 26px 36px 0; }
+  .nav-links { gap: 22px; margin-left: 40px; }
+  .island { width: 46%; right: -40px; top: 120px; }
+}
+
+@media (max-width: 760px) {
+  .page { padding: 76px 14px 90px; }
+  .deals-btn { top: 18px; right: 18px; }
+  .hero-card {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 20px 0;
+    border-radius: 20px;
+  }
+  .nav { flex-wrap: wrap; justify-content: center; gap: 12px 16px; margin-inline: 0; padding: 12px 14px; border-radius: 22px; }
+  .nav-links { order: 3; width: 100%; justify-content: center; gap: 20px; margin-left: 0; font-size: 14px; }
+  .nav-actions { margin-left: 0; }
+  .hero-copy { margin-top: 32px; max-width: none; text-align: center; }
+  .hero-copy p br { display: none; }
+  .packages-btn { margin-left: 0; }
+  .island {
+    order: 2;
+    position: relative;
+    right: auto;
+    top: auto;
+    width: 86%;
+    margin: 24px auto 0;
+  }
+  .upcoming { order: 3; margin-top: 28px; text-align: center; }
+  .trip-list { flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: -44px; }
+  .trip-card { width: calc(50% - 6px); height: 140px; }
+  .trip-card:last-child { width: 100%; }
+}
