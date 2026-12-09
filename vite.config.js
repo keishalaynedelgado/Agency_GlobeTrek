@@ -29,6 +29,7 @@ export default defineConfig({
         signup: page("./signup.html"),
         login: page("./login.html"),
         packages: page("./packages.html"),
+        destination: page("./destination.html"),
       },
     },
   },

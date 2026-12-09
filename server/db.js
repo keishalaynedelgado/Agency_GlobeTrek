@@ -1,4 +1,4 @@
-// SQLite database for GlobeTrek accounts (uses Node's built-in node:sqlite, Node 22.5+).
+// SQLite database for GlobeTrek accounts and bookings (uses Node's built-in node:sqlite, Node 22.5+).
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +35,35 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+  -- Tour bookings. Card numbers are never stored: only the last 4 digits.
+  CREATE TABLE IF NOT EXISTS bookings (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference       TEXT    NOT NULL UNIQUE,
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tour_id         TEXT    NOT NULL,
+    slot_start      TEXT    NOT NULL,
+    travelers       INTEGER NOT NULL,
+    lead_name       TEXT    NOT NULL,
+    email           TEXT    NOT NULL,
+    phone           TEXT    NOT NULL,
+    birth_date      TEXT    NOT NULL,
+    nationality     TEXT    NOT NULL,
+    gender          TEXT    NOT NULL,
+    passport_no     TEXT    NOT NULL,
+    passport_expiry TEXT    NOT NULL,
+    payment_option  TEXT    NOT NULL CHECK (payment_option IN ('down', 'full')),
+    payment_method  TEXT    NOT NULL CHECK (payment_method IN ('card', 'alipay', 'paypal')),
+    card_last4      TEXT,
+    total_cents     INTEGER NOT NULL,
+    paid_cents      INTEGER NOT NULL,
+    balance_due     TEXT,
+    status          TEXT    NOT NULL,
+    created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings(tour_id, slot_start);
+  CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
 `);
 
 // Drop expired sessions on start-up.
@@ -57,4 +86,17 @@ export const q = {
     WHERE s.token_hash = ? AND s.expires_at > datetime('now')
   `),
   deleteSession: db.prepare("DELETE FROM sessions WHERE token_hash = ?"),
+
+  bookedSeats: db.prepare(`
+    SELECT slot_start, SUM(travelers) AS seats
+    FROM bookings WHERE tour_id = ? AND status != 'cancelled'
+    GROUP BY slot_start
+  `),
+  insertBooking: db.prepare(`
+    INSERT INTO bookings (
+      reference, user_id, tour_id, slot_start, travelers,
+      lead_name, email, phone, birth_date, nationality, gender, passport_no, passport_expiry,
+      payment_option, payment_method, card_last4, total_cents, paid_cents, balance_due, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `),
 };

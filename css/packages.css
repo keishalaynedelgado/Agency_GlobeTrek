@@ -111,6 +111,17 @@
   box-shadow: 0 14px 32px rgba(11, 47, 74, 0.16);
   transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
 }
+/* the whole country card opens its tours page */
+.package-card:has(.package-link) {
+  position: relative;
+  cursor: pointer;
+}
+.package-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
 .package-card:hover {
   transform: translateY(-6px);
   box-shadow: 0 22px 44px rgba(11, 47, 74, 0.24);

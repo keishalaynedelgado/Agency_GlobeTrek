@@ -1,0 +1,244 @@
+/* ===== GlobeTrek — Country page (city tours) =====
+   Builds on packages.css (hero, search, card grid). */
+
+.dest-hero h1 {
+  min-height: 1.1em;
+}
+
+/* Round back button, top-left of the hero */
+.dest-back {
+  position: absolute;
+  top: 112px;
+  left: max(24px, calc((100% - var(--container)) / 2));
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.2s, transform 0.2s var(--ease);
+}
+.dest-back:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateX(-2px);
+}
+.dest-back svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Calendar (month filter) + search */
+.dest-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 470px);
+}
+.dest-search {
+  flex: 1;
+}
+.month-filter {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.month-filter:hover,
+.month-filter.is-active {
+  background: var(--sun);
+}
+.month-filter svg {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+/* the real <select> sits invisibly on top of the round button */
+.month-filter select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: 500 15px var(--font);
+}
+.month-filter:has(select:focus-visible) {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+
+.dest-filter-note {
+  margin-top: -12px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--white);
+  background: rgba(6, 26, 44, 0.45);
+}
+.dest-filter-note .link-btn {
+  color: var(--sun);
+}
+
+/* ---------- Tour cards ---------- */
+.tour-card {
+  scroll-margin-top: 120px;
+}
+.tour-card.is-highlighted {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+.tour-card .package-body {
+  padding-bottom: 12px;
+}
+.tag--full {
+  right: 10px;
+  color: var(--white);
+  background: #e23b3b;
+}
+
+.tour-chips {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 14px;
+  padding: 6px 4px;
+  border-radius: 999px;
+  background: #eef4f9;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.tour-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 12px;
+  white-space: nowrap;
+}
+.tour-chips li + li {
+  border-left: 1.5px solid #c9d8e5;
+}
+.tour-chips svg {
+  width: 17px;
+  height: 17px;
+  color: #e05a5a;
+}
+
+.tour-slots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 6px 10px;
+  border-bottom: 1px solid #e3ecf4;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.tour-slots b {
+  color: #d63c3c;
+}
+
+.tour-book {
+  min-height: 36px;
+  padding: 6px 22px;
+  border: none;
+  border-radius: 8px;
+  font: 700 14px var(--font);
+  color: var(--navy);
+  background: #ffe81a;
+  box-shadow: 0 4px 0 #d9c400, 0 6px 14px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), box-shadow 0.15s, background 0.2s;
+}
+.tour-book:hover {
+  background: #fff04f;
+  transform: translateY(-1px);
+}
+.tour-book:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d9c400;
+}
+.tour-book:disabled {
+  color: #7a8794;
+  background: #e5eaef;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: #fbeeee;
+}
+.tour-price {
+  font-size: 18px;
+  font-weight: 700;
+  font-style: italic;
+  color: #d63c3c;
+}
+.tour-itin {
+  border: none;
+  background: none;
+  font: 600 14px var(--font);
+  font-style: italic;
+  color: var(--navy);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tour-itin span {
+  display: inline-block;
+  color: #d63c3c;
+  transition: transform 0.2s var(--ease);
+}
+.tour-itin:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tour-itin:hover span {
+  transform: translateX(4px);
+}
+
+/* Inline text button (used in notes and popups) */
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .dest-back {
+    top: 172px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tour-chips {
+    font-size: 12px;
+  }
+  .tour-chips li {
+    padding: 2px 8px;
+  }
+}

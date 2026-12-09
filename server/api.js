@@ -1,8 +1,20 @@
-// Auth API for GlobeTrek. Exported as a connect-style middleware so it can run
+// Auth + booking API for GlobeTrek. Exported as a connect-style middleware so it can run
 // inside the Vite dev server (see vite.config.js) or the standalone server (server/index.js).
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { q } from "./db.js";
+import { db, q } from "./db.js";
+import {
+  MAX_TRAVELERS,
+  bookingClosed,
+  canPayDown,
+  findCountry,
+  findSlot,
+  findTour,
+  quote,
+  todayISO,
+  toursIn,
+  validateTraveler,
+} from "../js/booking-data.js";
 
 const scrypt = promisify(scryptCb);
 
@@ -194,11 +206,140 @@ function me(req, res) {
   send(res, 200, { user: user ? publicUser(user) : null });
 }
 
+/* ---------- bookings ---------- */
+function seatsLeftFor(tour) {
+  const booked = new Map(q.bookedSeats.all(tour.id).map((r) => [r.slot_start, Number(r.seats)]));
+  return (slot) => Math.max(0, slot.seats - (booked.get(slot.start) || 0));
+}
+
+// GET /api/availability?country=china → seats left on every date of every tour in that country
+function availability(req, res) {
+  const id = new URL(req.url, "http://localhost").searchParams.get("country");
+  const country = findCountry(id);
+  if (!country) return send(res, 404, { error: "Unknown destination." });
+
+  const today = todayISO();
+  const tours = {};
+  for (const tour of toursIn(country.id)) {
+    const seatsLeft = seatsLeftFor(tour);
+    tours[tour.id] = tour.slots.map((s) => ({ id: s.id, seatsLeft: seatsLeft(s), closed: bookingClosed(s, today) }));
+  }
+  send(res, 200, { today, tours });
+}
+
+const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I look-alikes
+const newReference = () =>
+  "GT-" + [...randomBytes(6)].map((b) => REF_ALPHABET[b % REF_ALPHABET.length]).join("");
+
+// POST /api/bookings — the lead traveler must be logged in.
+// NOTE: no money is charged here. Hook a payment provider in before going live;
+// card details never reach this server (only the last 4 digits for the receipt).
+async function createBooking(req, res) {
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: "Please log in to book a package." });
+
+  const body = await readJson(req);
+  const today = todayISO();
+  const tour = findTour(body.tourId);
+  const slot = findSlot(tour, body.slotId);
+  if (!tour || !slot) return send(res, 422, { error: "Choose a travel date.", step: "dates" });
+  if (bookingClosed(slot, today)) {
+    return send(res, 409, { error: "Online booking for this date has closed. Please choose another date.", step: "dates" });
+  }
+
+  const travelers = Number(body.travelers);
+  if (!Number.isInteger(travelers) || travelers < 1 || travelers > MAX_TRAVELERS) {
+    return send(res, 422, { error: `Choose between 1 and ${MAX_TRAVELERS} travelers.`, step: "dates" });
+  }
+
+  const t = body.traveler && typeof body.traveler === "object" ? body.traveler : {};
+  const errors = validateTraveler(t, slot, today);
+  if (Object.keys(errors).length) {
+    return send(res, 422, { error: "Please check the traveler details.", errors, step: "traveler" });
+  }
+
+  const p = body.payment && typeof body.payment === "object" ? body.payment : {};
+  const option = p.option === "full" ? "full" : p.option === "down" ? "down" : null;
+  const method = ["card", "alipay", "paypal"].includes(p.method) ? p.method : null;
+  const last4 = method === "card" ? str(p.last4) : null;
+  if (!option || !method || (method === "card" && !/^\d{4}$/.test(last4))) {
+    return send(res, 422, { error: "Choose a payment option and method.", step: "payment" });
+  }
+  if (option === "down" && !canPayDown(slot, today)) {
+    return send(res, 422, { error: "This trip leaves soon, so it must be paid in full.", step: "payment" });
+  }
+
+  const { totalCents, dueNowCents, remainingCents, balanceDue } = quote(tour, slot, travelers, option);
+
+  // Check seats and save in one transaction so two people can't take the last seat.
+  db.exec("BEGIN IMMEDIATE");
+  let reference;
+  let open = true;
+  const rollback = () => {
+    if (open) db.exec("ROLLBACK");
+    open = false;
+  };
+  try {
+    const left = seatsLeftFor(tour)(slot);
+    if (left < travelers) {
+      rollback();
+      return send(res, 409, {
+        error: left
+          ? `Only ${left} seat${left === 1 ? "" : "s"} left on this date. Please adjust your booking.`
+          : "Sorry, this date just sold out. Please choose another date.",
+        step: "dates",
+        seatsLeft: left,
+      });
+    }
+    for (let i = 0; ; i++) {
+      reference = newReference();
+      try {
+        q.insertBooking.run(
+          reference, user.id, tour.id, slot.start, travelers,
+          str(t.fullName), str(t.email).toLowerCase(), str(t.phone), str(t.birthDate),
+          str(t.nationality), str(t.gender), str(t.passportNo).toUpperCase(), str(t.passportExpiry),
+          option, method, last4, totalCents, dueNowCents,
+          remainingCents ? balanceDue : null,
+          remainingCents ? "downpayment_paid" : "paid"
+        );
+        break;
+      } catch (err) {
+        if (i < 4 && String(err.message).includes("UNIQUE")) continue; // reference clash: try another
+        throw err;
+      }
+    }
+    db.exec("COMMIT");
+    open = false;
+  } catch (err) {
+    rollback();
+    throw err;
+  }
+
+  send(res, 201, {
+    booking: {
+      reference,
+      tourId: tour.id,
+      slotId: slot.id,
+      travelers,
+      option,
+      method,
+      last4,
+      email: str(t.email).toLowerCase(),
+      totalCents,
+      paidCents: dueNowCents,
+      remainingCents,
+      balanceDue: remainingCents ? balanceDue : null,
+    },
+  });
+}
+
 const routes = {
   "POST /api/signup": signup,
   "POST /api/login": login,
   "POST /api/logout": logout,
   "GET /api/me": me,
+  "GET /api/availability": availability,
+  "POST /api/bookings": createBooking,
 };
 
 export async function apiMiddleware(req, res, next) {

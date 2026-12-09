@@ -1,4 +1,14 @@
 // Tour Packages: live search over the package cards.
+import { findCountry, priceRange } from "./booking-data.js";
+
+// Keep each card's price range in step with its city tours (js/booking-data.js).
+const usd = (n) => `$${n.toLocaleString("en-US")}`;
+for (const card of document.querySelectorAll(".package-card")) {
+  if (!findCountry(card.id)) continue;
+  const [lo, hi] = priceRange(card.id);
+  card.querySelector(".package-price").textContent = lo === hi ? usd(lo) : `${usd(lo)} – ${usd(hi)}`;
+}
+
 const input = document.getElementById("package-query");
 const cards = [...document.querySelectorAll(".package-card")];
 const empty = document.getElementById("package-empty");
