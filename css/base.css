@@ -330,6 +330,238 @@ ul {
   box-shadow: 0 0 0 2px var(--white);
 }
 
+/* ===================================================================
+   Notification bell (js/notifications.js): balance reminders + agency messages.
+   Floats top-right on the home page; sits in the header bar on every other page.
+   =================================================================== */
+/* Same look as the month filter on the destination page: white circle, navy icon, amber ring. */
+.notify {
+  position: relative;
+}
+.notify-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.94);
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.25s var(--ease), background 0.2s;
+}
+.notify-btn:hover,
+.notify-btn[aria-expanded="true"] {
+  background: var(--sun);
+}
+.notify-btn:focus-visible {
+  outline-color: var(--white);
+}
+.notify-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.notify-btn.has-new svg {
+  animation: bell-ring 1.4s var(--ease) 0.4s 2;
+  transform-origin: 50% 10%;
+}
+@keyframes bell-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(14deg); }
+  20%, 40% { transform: rotate(-14deg); }
+}
+
+/* unread count bubble */
+.notify-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font: 700 11px/1 var(--font);
+  color: var(--white);
+  background: #e5484d;
+  box-shadow: 0 0 0 2px var(--white);
+}
+.notify-count[hidden] {
+  display: none;
+}
+
+/* dropdown panel */
+/* Shown as a popover (top layer), so no page section can clip it; js/notifications.js places it under the bell. */
+.notify-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: min(360px, calc(100vw - 28px));
+  max-height: min(480px, calc(100vh - 110px));
+  flex-direction: column;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--text);
+  background: var(--white);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.notify-panel:popover-open {
+  display: flex;
+  animation: notify-in 0.22s var(--ease);
+}
+@keyframes notify-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+.notify-head {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--sky-100);
+}
+.notify-head h2 {
+  font: 700 16px var(--font);
+  color: var(--heading);
+}
+.notify-body {
+  overflow-y: auto;
+  padding: 6px 0 10px;
+}
+.notify-section {
+  padding: 10px 20px 4px;
+  font: 700 11px var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.notify-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notify-item {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+  padding: 10px 20px;
+}
+.notify-item + .notify-item {
+  border-top: 1px solid var(--sky-50);
+}
+.notify-item.is-unread {
+  background: var(--sky-50);
+}
+.notify-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: var(--sky-100);
+}
+.notify-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.notify-item--balance .notify-icon {
+  background: #fdecc8;
+  color: #9a5b00;
+}
+.notify-item--overdue .notify-icon {
+  background: #fde2e2;
+  color: #b42318;
+}
+.notify-item h3 {
+  font: 600 14px/1.35 var(--font);
+  color: var(--navy);
+}
+.notify-item p {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.notify-item .notify-amount {
+  font-weight: 700;
+  color: var(--navy);
+}
+.notify-item--overdue .notify-due {
+  font-weight: 600;
+  color: #b42318;
+}
+.notify-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--steel);
+}
+.notify-item a {
+  font-weight: 600;
+  color: var(--teal);
+}
+/* "Pay $… now" button on a balance reminder */
+.notify-item a.notify-pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--navy);
+  box-shadow: 0 4px 10px rgba(11, 47, 74, 0.22);
+  transition: background 0.2s, transform 0.2s var(--ease);
+}
+.notify-item a.notify-pay::after {
+  content: "→";
+  transition: transform 0.2s var(--ease);
+}
+.notify-item a.notify-pay:hover {
+  background: var(--navy-2);
+  transform: translateY(-1px);
+}
+.notify-item a.notify-pay:hover::after {
+  transform: translateX(2px);
+}
+.notify-item--overdue a.notify-pay {
+  background: #b42318;
+}
+.notify-item--overdue a.notify-pay:hover {
+  background: #8f1c13;
+}
+.notify-empty {
+  padding: 24px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.notify-empty a {
+  font-weight: 600;
+  color: var(--teal);
+}
+
+/* Other pages: the bell is added to the header (js/notifications.js). When the window is wide enough,
+   it floats on its own in the top-right corner beside the header bar, like on the home page:
+   4vw from the window edge, or centred in the space beside the header if that's tighter.
+   On narrower windows it stays inside the header, before Log In / Sign Up. */
+@media (min-width: 1340px) {
+  .site-header .notify {
+    --side: calc((100vw - var(--container)) / 2); /* space beside the header */
+    position: absolute;
+    top: calc(50% - 23px);
+    left: calc(100% + var(--side) - min(4vw, var(--side) / 2 - 23px) - 46px);
+  }
+}
+
 /* Big navy pill CTA (PACKAGES, BOOK NOW) */
 .btn-pill {
   display: inline-flex;

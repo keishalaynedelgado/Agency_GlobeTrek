@@ -1,11 +1,40 @@
-// Notification bell (home page, top right).
+// Notification bell, on every page that loads this script.
 // Shows the logged-in customer:
 //   • balance reminders: how much is still owed on each booking and when it's due
 //   • messages from the agency: emails sent, chat replies and booking notices
 // The red bubble counts unpaid balances + unread messages. Opening the panel marks messages read.
+//
+// The home page has the bell in its HTML (floating top right). On other pages it's added
+// to the header bar, just before the Log In / Sign Up buttons.
 import { currentUser } from "./session.js";
 
-const root = document.querySelector(".notify");
+const BELL_HTML = `
+  <button class="notify-btn" type="button" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="notify-panel" popovertarget="notify-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+    <span class="notify-count" hidden></span>
+  </button>
+  <div class="notify-panel" id="notify-panel" role="region" aria-label="Notifications" popover>
+    <div class="notify-head"><h2>Notifications</h2></div>
+    <div class="notify-body" aria-live="polite"></div>
+  </div>`;
+
+function findOrAddBell() {
+  let bell = document.querySelector(".notify"); // home page placeholder
+  if (!bell) {
+    const actions = document.querySelector(".site-header .nav-actions");
+    if (!actions) return null;
+    bell = document.createElement("div");
+    bell.className = "notify";
+    actions.prepend(bell);
+  }
+  bell.innerHTML = BELL_HTML; // static markup from this file only
+  return bell;
+}
+
+const root = findOrAddBell();
 const button = root?.querySelector(".notify-btn");
 const panel = root?.querySelector(".notify-panel");
 const body = root?.querySelector(".notify-body");
@@ -146,7 +175,10 @@ async function load() {
     return; // offline: keep what we have
   }
   setCount(data ? data.unread : 0);
-  if (!panel.hidden) render();
+  if (isOpen()) {
+    render();
+    place();
+  }
 }
 
 async function markRead() {
@@ -159,30 +191,31 @@ async function markRead() {
   setCount(data.unread);
 }
 
-function open() {
-  panel.hidden = false;
-  button.setAttribute("aria-expanded", "true");
-  render();
-  markRead();
-}
+// The panel is a popover: the browser opens/closes it from the bell (popovertarget),
+// and closes it on Esc or a click elsewhere. It sits in the top layer, so no page section clips it.
+const isOpen = () => panel.matches(":popover-open");
 
-function close() {
-  if (panel.hidden) return;
-  panel.hidden = true;
-  button.setAttribute("aria-expanded", "false");
+// Right edge lined up with the bell, just below it, kept inside the window.
+function place() {
+  const r = button.getBoundingClientRect();
+  const w = panel.offsetWidth;
+  panel.style.left = `${Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12))}px`;
+  panel.style.top = `${r.bottom + 14}px`;
 }
 
 if (root && button && panel && body) {
-  button.addEventListener("click", () => (panel.hidden ? open() : close()));
-  document.addEventListener("click", (e) => {
-    if (!root.contains(e.target)) close();
+  panel.addEventListener("beforetoggle", (e) => {
+    if (e.newState === "open") render();
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !panel.hidden) {
-      close();
-      button.focus();
-    }
+  panel.addEventListener("toggle", (e) => {
+    const open = e.newState === "open";
+    button.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    place();
+    markRead();
   });
+  window.addEventListener("resize", () => isOpen() && place());
+  window.addEventListener("scroll", () => isOpen() && place(), { passive: true });
 
   currentUser().then((user) => {
     loggedIn = Boolean(user);
