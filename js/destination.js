@@ -125,8 +125,101 @@ filterNote.addEventListener("click", (e) => {
   if (!e.target.closest("[data-clear-month]")) return;
   monthSelect.value = "";
   filter();
-  monthSelect.focus();
+  monthBtn.focus();
 });
+
+/* ---------- month picker (popover under the calendar button) ---------- */
+const monthBtn = document.getElementById("month-btn");
+const monthPop = document.getElementById("month-pop");
+const monthBody = monthPop.querySelector(".month-pop-body");
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const toursInMonth = (ym) => tours.filter((t) => departsIn(t, ym)).length;
+const plural = (n) => `${n} tour${n === 1 ? "" : "s"}`;
+
+/** "2026-12" → "2027-01" */
+function nextMonth(ym) {
+  const [y, m] = ym.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
+function pickMonth(ym) {
+  monthSelect.value = ym;
+  monthSelect.dispatchEvent(new Event("change"));
+  monthPop.hidePopover();
+  monthBtn.focus();
+}
+
+function renderPicker() {
+  const options = [...monthSelect.options].map((o) => o.value).filter(Boolean); // bookable months, sorted
+  const selected = monthSelect.value;
+  monthBody.replaceChildren();
+
+  const any = document.createElement("button");
+  any.type = "button";
+  any.className = `month-any${selected ? "" : " is-selected"}`;
+  any.innerHTML = `<span>Any month</span><small>${plural(tours.length)}</small>`;
+  any.addEventListener("click", () => pickMonth(""));
+  monthBody.append(any);
+
+  if (!options.length) {
+    const p = document.createElement("p");
+    p.className = "month-empty";
+    p.textContent = "No open dates right now. Contact us and we'll help you plan.";
+    monthBody.append(p);
+    return;
+  }
+
+  // Every month from the first to the last bookable one, grouped by year; months without seats are greyed out.
+  const open = new Set(options);
+  let section, grid;
+  for (let ym = options[0]; ym <= options.at(-1); ym = nextMonth(ym)) {
+    const [year, month] = ym.split("-");
+    if (!section || section.dataset.year !== year) {
+      section = document.createElement("section");
+      section.className = "month-year";
+      section.dataset.year = year;
+      section.innerHTML = `<h3>${year}</h3>`;
+      grid = document.createElement("div");
+      grid.className = "month-grid";
+      section.append(grid);
+      monthBody.append(section);
+    }
+    const count = open.has(ym) ? toursInMonth(ym) : 0;
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = `month-cell${ym === selected ? " is-selected" : ""}`;
+    cell.disabled = count === 0;
+    cell.setAttribute("aria-label", `${monthLabel(ym)}: ${count ? plural(count) : "no open dates"}`);
+    cell.setAttribute("aria-pressed", String(ym === selected));
+    cell.innerHTML = `<span>${SHORT_MONTHS[Number(month) - 1]}</span><small>${count ? plural(count) : "Full"}</small>`;
+    cell.addEventListener("click", () => pickMonth(ym));
+    grid.append(cell);
+  }
+}
+
+// Place the popover under the button, kept inside the window.
+function placePicker() {
+  const r = monthBtn.getBoundingClientRect();
+  const w = monthPop.offsetWidth;
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - 40), window.innerWidth - w - 12);
+  const below = r.bottom + 12;
+  const top = below + monthPop.offsetHeight > window.innerHeight - 12 ? Math.max(12, r.top - monthPop.offsetHeight - 12) : below;
+  monthPop.style.left = `${left}px`;
+  monthPop.style.top = `${top}px`;
+}
+
+monthPop.addEventListener("beforetoggle", (e) => {
+  if (e.newState === "open") renderPicker();
+});
+monthPop.addEventListener("toggle", (e) => {
+  monthBtn.setAttribute("aria-expanded", String(e.newState === "open"));
+  if (e.newState !== "open") return;
+  placePicker();
+  (monthPop.querySelector(".is-selected") || monthPop.querySelector("button:not(:disabled)"))?.focus();
+});
+window.addEventListener("resize", () => monthPop.matches(":popover-open") && placePicker());
+window.addEventListener("scroll", () => monthPop.matches(":popover-open") && placePicker(), { passive: true });
 
 /* ---------- itinerary popup ---------- */
 const itin = document.getElementById("itinerary-dialog");
@@ -188,6 +281,7 @@ if (country) {
     render();
     fillMonths();
     filter();
+    if (monthPop.matches(":popover-open")) renderPicker();
   });
   await loadAvailability(country.id);
 

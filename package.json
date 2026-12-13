@@ -8,7 +8,8 @@
     "dev": "vite --open",
     "build": "vite build",
     "preview": "vite preview --open",
-    "serve": "node server/index.js"
+    "serve": "node server/index.js",
+    "message": "node server/send-message.js"
   },
   "devDependencies": {
     "vite": "^7.0.0"

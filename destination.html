@@ -47,13 +47,24 @@
       <h1 id="dest-title">Tours</h1>
 
       <div class="dest-tools">
-        <label class="month-filter" title="Filter by travel month">
-          <span class="visually-hidden">Travel month</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
-          <select id="tour-month">
+        <!-- Month filter: round calendar button + month picker (js/destination.js).
+             The hidden <select> holds the chosen month; the picker writes to it. -->
+        <div class="month-filter">
+          <button type="button" class="month-filter-btn" id="month-btn" title="Filter by travel month" popovertarget="month-pop" aria-haspopup="dialog">
+            <span class="visually-hidden">Travel month</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+          </button>
+          <select id="tour-month" class="visually-hidden" tabindex="-1" aria-hidden="true">
             <option value="">Any month</option>
           </select>
-        </label>
+          <div class="month-pop" id="month-pop" popover role="dialog" aria-labelledby="month-pop-title">
+            <div class="month-pop-head">
+              <h2 id="month-pop-title">When are you traveling?</h2>
+              <p id="month-pop-sub">Pick a month to see tours with open seats.</p>
+            </div>
+            <div class="month-pop-body"></div>
+          </div>
+        </div>
         <form class="package-search dest-search" role="search" onsubmit="return false">
           <label class="visually-hidden" for="tour-query">Search tours</label>
           <input id="tour-query" type="search" placeholder="Search..." autocomplete="off" />

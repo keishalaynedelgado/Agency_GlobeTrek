@@ -227,6 +227,11 @@ function availability(req, res) {
   send(res, 200, { today, tours });
 }
 
+const usd = (cents) =>
+  (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+const longDate = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 const REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I look-alikes
 const newReference = () =>
   "GT-" + [...randomBytes(6)].map((b) => REF_ALPHABET[b % REF_ALPHABET.length]).join("");
@@ -308,6 +313,14 @@ async function createBooking(req, res) {
         throw err;
       }
     }
+    q.insertMessage.run(
+      user.id, "system", "GlobeTrek Booking",
+      `Booking ${reference} confirmed`,
+      remainingCents
+        ? `Thanks for booking ${tour.city}! We received your downpayment of ${usd(dueNowCents)}. ` +
+          `The remaining ${usd(remainingCents)} is due by ${longDate(balanceDue)}.`
+        : `Thanks for booking ${tour.city}! Your trip is fully paid (${usd(totalCents)}). See you on ${longDate(slot.start)}.`
+    );
     db.exec("COMMIT");
     open = false;
   } catch (err) {
@@ -333,7 +346,64 @@ async function createBooking(req, res) {
   });
 }
 
+/* ---------- notifications (bell on the home page) ---------- */
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysBetween = (fromISO, toISO) =>
+  Math.round((Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / DAY_MS);
+
+// GET /api/notifications → balance reminders + messages from the agency for the logged-in user.
+function notifications(req, res) {
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: "Please log in to see your notifications." });
+
+  const today = todayISO();
+  const reminders = q.openBalances.all(user.id, today).map((b) => {
+    const tour = findTour(b.tour_id);
+    const country = tour && findCountry(tour.country);
+    const daysLeft = daysBetween(today, b.balance_due);
+    return {
+      reference: b.reference,
+      tour: tour ? [tour.city, country?.name].filter(Boolean).join(", ") : b.tour_id,
+      departure: b.slot_start,
+      travelers: b.travelers,
+      totalCents: b.total_cents,
+      paidCents: b.paid_cents,
+      remainingCents: b.total_cents - b.paid_cents,
+      balanceDue: b.balance_due,
+      daysLeft,
+      overdue: daysLeft < 0,
+    };
+  });
+
+  const messages = q.recentMessages.all(user.id).map((m) => ({
+    id: m.id,
+    channel: m.channel,
+    sender: m.sender,
+    subject: m.subject,
+    body: m.body,
+    sentAt: m.created_at.replace(" ", "T") + "Z", // SQLite UTC → ISO
+    read: m.read_at !== null,
+  }));
+
+  send(res, 200, {
+    reminders,
+    messages,
+    // Unpaid balances always count; messages count until the panel is opened.
+    unread: reminders.length + messages.filter((m) => !m.read).length,
+  });
+}
+
+// POST /api/notifications/read → marks every message as read (balance reminders stay until paid).
+function markNotificationsRead(req, res) {
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: "Please log in." });
+  q.markMessagesRead.run(user.id);
+  send(res, 200, { ok: true });
+}
+
 const routes = {
+  "GET /api/notifications": notifications,
+  "POST /api/notifications/read": markNotificationsRead,
   "POST /api/signup": signup,
   "POST /api/login": login,
   "POST /api/logout": logout,

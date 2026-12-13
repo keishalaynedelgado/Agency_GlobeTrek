@@ -64,6 +64,21 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_bookings_slot ON bookings(tour_id, slot_start);
   CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id);
+
+  -- Messages from the agency to a customer's account (emails sent, chat replies, booking notices).
+  -- Shown in the notification bell; read_at is set once the customer opens the panel.
+  CREATE TABLE IF NOT EXISTS messages (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    channel    TEXT    NOT NULL CHECK (channel IN ('email', 'chat', 'system')),
+    sender     TEXT    NOT NULL DEFAULT 'GlobeTrek Booking',
+    subject    TEXT    NOT NULL,
+    body       TEXT    NOT NULL,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    read_at    TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, created_at);
 `);
 
 // Drop expired sessions on start-up.
@@ -99,4 +114,23 @@ export const q = {
       payment_option, payment_method, card_last4, total_cents, paid_cents, balance_due, status
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
+
+  // Bookings that still have money owing on a trip that hasn't left yet.
+  openBalances: db.prepare(`
+    SELECT reference, tour_id, slot_start, travelers, total_cents, paid_cents, balance_due
+    FROM bookings
+    WHERE user_id = ? AND status = 'downpayment_paid' AND paid_cents < total_cents AND slot_start >= ?
+    ORDER BY balance_due
+  `),
+
+  insertMessage: db.prepare(
+    "INSERT INTO messages (user_id, channel, sender, subject, body) VALUES (?, ?, ?, ?, ?)"
+  ),
+  recentMessages: db.prepare(`
+    SELECT id, channel, sender, subject, body, created_at, read_at
+    FROM messages WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 30
+  `),
+  markMessagesRead: db.prepare(
+    "UPDATE messages SET read_at = datetime('now') WHERE user_id = ? AND read_at IS NULL"
+  ),
 };

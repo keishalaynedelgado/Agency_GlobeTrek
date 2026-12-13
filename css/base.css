@@ -294,7 +294,7 @@ ul {
   background: var(--navy-2);
 }
 
-/* Round "deals" icon button with notification dot */
+/* Round icon button with notification dot */
 .icon-btn {
   position: relative;
   width: 40px;

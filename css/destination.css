@@ -42,8 +42,11 @@
 .month-filter {
   position: relative;
   flex: none;
+}
+.month-filter-btn {
   width: 46px;
   height: 46px;
+  border: none;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -53,27 +56,161 @@
   cursor: pointer;
   transition: background 0.2s;
 }
-.month-filter:hover,
-.month-filter.is-active {
+.month-filter-btn:hover,
+.month-filter-btn[aria-expanded="true"],
+.month-filter.is-active .month-filter-btn {
   background: var(--sun);
 }
-.month-filter svg {
+.month-filter-btn:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+.month-filter-btn svg {
   width: 20px;
   height: 20px;
   pointer-events: none;
 }
-/* the real <select> sits invisibly on top of the round button */
-.month-filter select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font: 500 15px var(--font);
+
+/* ----- Month picker (opens under the calendar button, shown in the top layer) ----- */
+.month-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(460px, calc(100vh - 24px));
+  overflow-y: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--text);
+  background: var(--white);
+  box-shadow: var(--shadow-lg);
 }
-.month-filter:has(select:focus-visible) {
+.month-pop:popover-open {
+  animation: month-pop-in 0.2s var(--ease);
+}
+@keyframes month-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+.month-pop-head {
+  padding: 18px 20px 14px;
+  color: var(--white);
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+}
+.month-pop-head h2 {
+  font: 700 16px/1.3 var(--font);
+}
+.month-pop-head p {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-on-dark);
+}
+.month-pop-body {
+  padding: 14px 16px 16px;
+}
+
+/* "Any month" row */
+.month-any {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--sky-100);
+  border-radius: var(--radius-sm);
+  font: 600 14px var(--font);
+  color: var(--navy);
+  background: var(--sky-50);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.month-any small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* one block per year */
+.month-year + .month-year,
+.month-any + .month-year {
+  margin-top: 14px;
+}
+.month-year h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font: 700 12px var(--font);
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.month-year h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--sky-100);
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.month-cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 4px 8px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  font: 600 14px var(--font);
+  color: var(--navy);
+  background: var(--sky-50);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s var(--ease);
+}
+.month-cell small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--teal);
+}
+.month-cell:hover:not(:disabled),
+.month-any:hover {
+  border-color: var(--sun);
+  background: #fff6e5;
+}
+.month-cell:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.month-cell:disabled {
+  color: #a9bccd;
+  background: transparent;
+  cursor: default;
+}
+.month-cell:disabled small {
+  color: inherit;
+}
+.month-cell.is-selected,
+.month-any.is-selected {
+  border-color: var(--navy);
+  color: var(--white);
+  background: var(--navy);
+}
+.month-cell.is-selected small,
+.month-any.is-selected small {
+  color: var(--sun);
+}
+.month-empty {
+  margin-top: 12px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.month-cell:focus-visible,
+.month-any:focus-visible {
   outline: 3px solid var(--sun);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .dest-filter-note {

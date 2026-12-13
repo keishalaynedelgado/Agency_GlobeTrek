@@ -15,41 +15,188 @@
     linear-gradient(180deg, #5d8bb6 0%, #2f5d86 45%, #0d2c47 80%, #071d31 100%);
 }
 
-/* ---------- Deals tag button (outside the card, top right) ---------- */
-.deals-btn {
+/* ---------- Notification bell (outside the card, top right) ---------- */
+/* Same look as the month filter on the destination page: white circle, navy icon, amber ring. */
+.notify {
   position: absolute;
   top: 28px;
   right: 4vw;
-  z-index: 5;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 20;
+}
+.notify-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border: none;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--white);
-  background: var(--navy);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  color: var(--navy);
+  background: rgba(255, 255, 255, 0.94);
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   transition: transform 0.25s var(--ease), background 0.2s;
 }
-.deals-btn:hover {
-  transform: translateY(-1px);
-  background: var(--navy-2);
+.notify-btn:hover,
+.notify-btn[aria-expanded="true"] {
+  background: var(--sun);
 }
-.deals-btn svg {
-  width: 18px;
-  height: 18px;
+.notify-btn:focus-visible {
+  outline-color: var(--white);
 }
-.deals-dot {
+.notify-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.notify-btn.has-new svg {
+  animation: bell-ring 1.4s var(--ease) 0.4s 2;
+  transform-origin: 50% 10%;
+}
+@keyframes bell-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(14deg); }
+  20%, 40% { transform: rotate(-14deg); }
+}
+
+/* unread count bubble */
+.notify-count {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font: 700 11px/1 var(--font);
+  color: var(--white);
   background: #e5484d;
-  box-shadow: 0 0 0 2px var(--navy);
+  box-shadow: 0 0 0 2px var(--white);
+}
+.notify-count[hidden] {
+  display: none;
+}
+
+/* dropdown panel */
+.notify-panel {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: 0;
+  width: min(360px, calc(100vw - 28px));
+  max-height: min(480px, 70vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--white);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: notify-in 0.22s var(--ease);
+}
+.notify-panel[hidden] {
+  display: none;
+}
+@keyframes notify-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+.notify-head {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--sky-100);
+}
+.notify-head h2 {
+  font: 700 16px var(--font);
+  color: var(--heading);
+}
+.notify-body {
+  overflow-y: auto;
+  padding: 6px 0 10px;
+}
+.notify-section {
+  padding: 10px 20px 4px;
+  font: 700 11px var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.notify-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notify-item {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+  padding: 10px 20px;
+}
+.notify-item + .notify-item {
+  border-top: 1px solid var(--sky-50);
+}
+.notify-item.is-unread {
+  background: var(--sky-50);
+}
+.notify-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--navy);
+  background: var(--sky-100);
+}
+.notify-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.notify-item--balance .notify-icon {
+  background: #fdecc8;
+  color: #9a5b00;
+}
+.notify-item--overdue .notify-icon {
+  background: #fde2e2;
+  color: #b42318;
+}
+.notify-item h3 {
+  font: 600 14px/1.35 var(--font);
+  color: var(--navy);
+}
+.notify-item p {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.notify-item .notify-amount {
+  font-weight: 700;
+  color: var(--navy);
+}
+.notify-item--overdue .notify-due {
+  font-weight: 600;
+  color: #b42318;
+}
+.notify-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--steel);
+}
+.notify-item a {
+  font-weight: 600;
+  color: var(--teal);
+}
+.notify-empty {
+  padding: 24px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.notify-empty a {
+  font-weight: 600;
+  color: var(--teal);
 }
 
 /* ---------- Main card ---------- */
@@ -311,7 +458,7 @@
 /* ---------- Large screens: wider card, everything scales up ---------- */
 @media (min-width: 1200px) {
   .page { padding: 72px 4vw 150px; }
-  .deals-btn { top: 14px; width: 46px; height: 46px; }
+  .notify { top: 18px; }
 
   .hero-card {
     max-width: 1440px;
@@ -384,7 +531,7 @@
 
 @media (max-width: 760px) {
   .page { padding: 76px 14px 90px; }
-  .deals-btn { top: 18px; right: 18px; }
+  .notify { top: 18px; right: 18px; }
   .hero-card {
     display: flex;
     flex-direction: column;
