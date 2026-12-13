@@ -2,7 +2,6 @@
 // Logged-out visitors get the "Create an account" popup first, then carry on booking.
 import {
   BALANCE_DUE_DAYS,
-  EMAIL_RE,
   MAX_TRAVELERS,
   PASSPORT_VALID_MONTHS,
   addMonths,
@@ -18,32 +17,19 @@ import {
 } from "./booking-data.js";
 import { currentUser, setUser } from "./session.js";
 import { wireAuthForm, wirePasswordToggles } from "./auth-forms.js";
+import {
+  cardLast4,
+  clearPaymentFields,
+  formatCardInputs,
+  paymentErrors,
+  showErrors,
+  wireFieldErrors,
+} from "./payment-form.js";
 
-/* =================== formatting =================== */
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-/** $1,000 (drops .00) */
-export const money = (cents) => usd.format(cents / 100).replace(/\.00$/, "");
-/** $1,000.00 */
-const moneyExact = (cents) => usd.format(cents / 100);
+import { dateRange, longDate, money, moneyExact, monthLabel, plural } from "./format.js";
 
-const utc = (iso) => new Date(`${iso}T00:00:00Z`);
-const fmt = (iso, opts) => utc(iso).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
-export const longDate = (iso) => fmt(iso, { month: "long", day: "numeric", year: "numeric" });
-export const monthLabel = (ym) => fmt(`${ym}-01`, { month: "long", year: "numeric" });
-
-/** "Mar 4 – 8, 2027", "Mar 28 – Apr 2, 2027", "Dec 30, 2026 – Jan 3, 2027" */
-export function dateRange(a, b) {
-  const A = utc(a);
-  const B = utc(b);
-  const short = { month: "short", day: "numeric" };
-  if (A.getUTCFullYear() !== B.getUTCFullYear()) {
-    return `${fmt(a, { ...short, year: "numeric" })} – ${fmt(b, { ...short, year: "numeric" })}`;
-  }
-  const end = A.getUTCMonth() === B.getUTCMonth() ? B.getUTCDate() : fmt(b, short);
-  return `${fmt(a, short)} – ${end}, ${B.getUTCFullYear()}`;
-}
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Re-exported for js/destination.js.
+export { dateRange, longDate, money, monthLabel };
 
 function setImage(img, src, fallback) {
   img.onerror = fallback
@@ -103,35 +89,8 @@ document.querySelectorAll("dialog.modal").forEach((d) => {
   });
 });
 
-function fieldError(form, name, message) {
-  const slot = form.querySelector(`[data-error-for="${name}"]`);
-  if (slot) slot.textContent = message || "";
-  const input = form.elements[name];
-  if (!(input instanceof Element)) return; // missing, or a radio group
-  input.closest(".bk-field")?.classList.toggle("has-error", Boolean(message));
-  input.setAttribute("aria-invalid", message ? "true" : "false");
-}
-
-function showErrors(form, errors) {
-  form.querySelectorAll("[data-error-for]").forEach((el) => fieldError(form, el.dataset.errorFor, ""));
-  for (const [name, msg] of Object.entries(errors)) fieldError(form, name, msg);
-  const first = form.querySelector("[aria-invalid='true']");
-  first?.focus();
-  return !first;
-}
-
 // Link each error message to its input for screen readers, and clear it on edit.
-document.querySelectorAll("#booking-dialog form").forEach((form) => {
-  form.querySelectorAll("[data-error-for]").forEach((el) => {
-    const input = form.elements[el.dataset.errorFor];
-    if (!input?.id) return;
-    el.id = `${input.id}-error`;
-    input.setAttribute("aria-describedby", el.id);
-  });
-  form.addEventListener("input", (e) => {
-    if (e.target.name) fieldError(form, e.target.name, "");
-  });
-});
+document.querySelectorAll("#booking-dialog form").forEach(wireFieldErrors);
 
 /* =================== account popup =================== */
 const authDlg = document.getElementById("auth-dialog");
@@ -435,56 +394,13 @@ payForm.addEventListener("change", (e) => {
   }
 });
 
-// Light input formatting: "1234 5678 …", "MM/YY", digits-only CVV.
-payForm.elements.cardNumber.addEventListener("input", (e) => {
-  const digits = e.target.value.replace(/\D/g, "").slice(0, 19);
-  e.target.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
-});
-payForm.elements.cardExpiry.addEventListener("input", (e) => {
-  const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
-  e.target.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-});
-payForm.elements.cardCvv.addEventListener("input", (e) => {
-  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
-});
-
-function luhn(num) {
-  let sum = 0;
-  let double = false;
-  for (let i = num.length - 1; i >= 0; i--) {
-    let d = Number(num[i]);
-    if (double && (d *= 2) > 9) d -= 9;
-    sum += d;
-    double = !double;
-  }
-  return sum % 10 === 0;
-}
-
-function paymentErrors() {
-  const f = payForm.elements;
-  const errors = {};
-  if (S.method === "card") {
-    const num = f.cardNumber.value.replace(/\D/g, "");
-    if (num.length < 13 || !luhn(num)) errors.cardNumber = "Enter a valid card number.";
-    if (f.cardName.value.trim().length < 2) errors.cardName = "Enter the name on the card.";
-    const m = /^(\d{2})\/(\d{2})$/.exec(f.cardExpiry.value);
-    if (!m || +m[1] < 1 || +m[1] > 12) errors.cardExpiry = "Use MM/YY.";
-    else if (`20${m[2]}-${m[1]}` < today().slice(0, 7)) errors.cardExpiry = "This card has expired.";
-    if (!/^\d{3,4}$/.test(f.cardCvv.value)) errors.cardCvv = "3 or 4 digits.";
-  } else {
-    const v = f.wallet.value.trim();
-    if (!EMAIL_RE.test(v) && !/^\+?\d{7,15}$/.test(v.replace(/[\s()-]/g, ""))) {
-      errors.wallet = "Enter your account email or mobile number.";
-    }
-  }
-  return errors;
-}
+formatCardInputs(payForm);
 
 payForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (S.busy) return;
   stepError("payment", "");
-  if (!showErrors(payForm, paymentErrors())) return;
+  if (!showErrors(payForm, paymentErrors(payForm, S.method, today()))) return;
 
   const btn = payForm.querySelector('[data-bind="pay-btn"]');
   const label = btn.textContent;
@@ -507,7 +423,7 @@ payForm.addEventListener("submit", async (e) => {
         payment: {
           option: S.option,
           method: S.method,
-          last4: S.method === "card" ? payForm.elements.cardNumber.value.replace(/\D/g, "").slice(-4) : undefined,
+          last4: S.method === "card" ? cardLast4(payForm) : undefined,
         },
       }),
     });
@@ -525,7 +441,7 @@ payForm.addEventListener("submit", async (e) => {
   if (res.ok) {
     S.booking = body.booking;
     // Card details stay in the browser only as long as needed.
-    ["cardNumber", "cardName", "cardExpiry", "cardCvv", "wallet"].forEach((n) => (payForm.elements[n].value = ""));
+    clearPaymentFields(payForm);
     renderDone();
     go("done");
     loadAvailability(S.tour.country);
@@ -577,6 +493,6 @@ function renderDone() {
   setText("paid", `${moneyExact(b.paidCents)} via ${via}`);
   setText(
     "next",
-    `Pay the remaining ${moneyExact(b.remainingCents)} by ${longDate(b.balanceDue)}. Keep your booking reference handy when you contact us.`
+    `Pay the remaining ${moneyExact(b.remainingCents)} by ${longDate(b.balanceDue)}. You can pay it online any time from the bell on the home page.`
   );
 }

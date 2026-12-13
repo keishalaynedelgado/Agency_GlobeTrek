@@ -346,6 +346,90 @@ async function createBooking(req, res) {
   });
 }
 
+/* ---------- paying the remaining balance (pay.html) ---------- */
+const REF_RE = /^GT-[A-Z0-9]{6}$/;
+
+function bookingView(b) {
+  const tour = findTour(b.tour_id);
+  const slot = findSlot(tour, b.slot_start);
+  return {
+    reference: b.reference,
+    tourId: b.tour_id,
+    city: tour?.city ?? b.tour_id,
+    countryName: (tour && findCountry(tour.country)?.name) || "",
+    start: b.slot_start,
+    end: slot?.end ?? b.slot_start,
+    travelers: b.travelers,
+    leadName: b.lead_name,
+    totalCents: b.total_cents,
+    paidCents: b.paid_cents,
+    remainingCents: b.total_cents - b.paid_cents,
+    balanceDue: b.balance_due,
+    status: b.status,
+    balancePaidAt: b.balance_paid_at,
+    balanceMethod: b.balance_method,
+    balanceLast4: b.balance_card_last4,
+  };
+}
+
+// GET /api/booking?ref=GT-XXXXXX → one of the logged-in user's bookings
+function getBooking(req, res) {
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: "Please log in to see your booking." });
+  const ref = str(new URL(req.url, "http://localhost").searchParams.get("ref")).toUpperCase();
+  const b = REF_RE.test(ref) && q.userBooking.get(ref, user.id);
+  if (!b) return send(res, 404, { error: "We couldn't find that booking on your account." });
+  send(res, 200, { today: todayISO(), booking: bookingView(b) });
+}
+
+// POST /api/booking/pay-balance { reference, method, last4 }
+// NOTE: like POST /api/bookings, no money is charged here. Hook a payment provider in before going live.
+async function payBalance(req, res) {
+  const user = currentUser(req);
+  if (!user) return send(res, 401, { error: "Please log in to pay your balance." });
+
+  const body = await readJson(req);
+  const ref = str(body.reference).toUpperCase();
+  const b = REF_RE.test(ref) && q.userBooking.get(ref, user.id);
+  if (!b) return send(res, 404, { error: "We couldn't find that booking on your account." });
+
+  if (b.status !== "downpayment_paid" || b.paid_cents >= b.total_cents) {
+    return send(res, 409, { error: "This booking is already paid in full.", booking: bookingView(b) });
+  }
+  if (b.slot_start <= todayISO()) {
+    return send(res, 409, { error: "This trip has already started. Please contact us about the balance." });
+  }
+
+  const method = ["card", "alipay", "paypal"].includes(body.method) ? body.method : null;
+  const last4 = method === "card" ? str(body.last4) : null;
+  if (!method || (method === "card" && !/^\d{4}$/.test(last4))) {
+    return send(res, 422, { error: "Choose a payment method." });
+  }
+
+  const remaining = b.total_cents - b.paid_cents;
+  let changes;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    ({ changes } = q.payBalance.run(method, last4, ref, user.id));
+    if (changes === 1) {
+      const city = findTour(b.tour_id)?.city ?? "your";
+      q.insertMessage.run(
+        user.id, "system", "GlobeTrek Booking",
+        `Balance paid for ${ref}`,
+        `We received your final payment of ${usd(remaining)}. Your ${city} trip is now fully paid. See you on ${longDate(b.slot_start)}!`
+      );
+    }
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+
+  const updated = bookingView(q.userBooking.get(ref, user.id));
+  if (changes !== 1) return send(res, 409, { error: "This booking is already paid in full.", booking: updated });
+  send(res, 200, { paidNowCents: remaining, booking: updated });
+}
+
 /* ---------- notifications (bell on the home page) ---------- */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysBetween = (fromISO, toISO) =>
@@ -402,6 +486,8 @@ function markNotificationsRead(req, res) {
 }
 
 const routes = {
+  "GET /api/booking": getBooking,
+  "POST /api/booking/pay-balance": payBalance,
   "GET /api/notifications": notifications,
   "POST /api/notifications/read": markNotificationsRead,
   "POST /api/signup": signup,

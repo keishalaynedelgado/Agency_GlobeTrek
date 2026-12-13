@@ -1,0 +1,238 @@
+// Balance page (pay.html?ref=GT-XXXXXX): pay what's left on a downpayment booking.
+// Linked from the payment reminders in the notification bell (js/notifications.js).
+import { BALANCE_DUE_DAYS, COUNTRIES, findTour, todayISO } from "./booking-data.js";
+import { currentUser } from "./session.js";
+import { dateRange, daysBetween, moneyExact, plural, shortDate } from "./format.js";
+import {
+  cardLast4,
+  clearPaymentFields,
+  formatCardInputs,
+  paymentErrors,
+  showErrors,
+  wireFieldErrors,
+} from "./payment-form.js";
+
+const ref = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase();
+const messageBox = document.getElementById("pay-message");
+const card = document.getElementById("pay-card");
+const form = document.getElementById("pay-form");
+const payStep = card.querySelector('[data-step="pay"]');
+const doneStep = card.querySelector('[data-step="done"]');
+
+const setText = (name, text) => card.querySelectorAll(`[data-bind="${name}"]`).forEach((el) => (el.textContent = text));
+const bound = (name) => card.querySelector(`[data-bind="${name}"]`);
+
+let booking = null;
+let today = todayISO();
+let method = "card";
+let busy = false;
+
+/* ---------- states: message (loading, log in, not found) ---------- */
+function showMessage(title, text, action) {
+  card.hidden = true;
+  messageBox.hidden = false;
+  messageBox.replaceChildren();
+  const h = document.createElement("h1");
+  h.textContent = title;
+  const p = document.createElement("p");
+  p.textContent = text;
+  messageBox.append(h, p);
+  if (action) {
+    const a = document.createElement("a");
+    a.className = "bk-btn";
+    a.href = action.href;
+    a.textContent = action.label;
+    messageBox.append(a);
+  }
+}
+
+/* ---------- pay ---------- */
+function renderPay() {
+  const b = booking;
+  const tour = findTour(b.tourId);
+  const img = bound("image");
+  img.src = tour?.image || COUNTRIES[tour?.country]?.image || "/assets/images/about-hero.jpg";
+  img.onerror = () => img.remove();
+
+  setText("place", [b.city, b.countryName].filter(Boolean).join(", "));
+  setText("trip-line", `${dateRange(b.start, b.end)} · ${plural(b.travelers, "traveler")}`);
+  setText("total", moneyExact(b.totalCents));
+  setText("paid", moneyExact(b.paidCents));
+  setText("remaining", moneyExact(b.remainingCents));
+  setText("ref-line", `Booking ${b.reference} · Lead traveler ${b.leadName}`);
+
+  const days = b.balanceDue ? daysBetween(today, b.balanceDue) : null;
+  const box = bound("due-box");
+  box.classList.toggle("is-overdue", days !== null && days < 0);
+  setText("due-amount", moneyExact(b.remainingCents));
+  if (days === null) {
+    setText("due-title", "Balance due before departure");
+    setText("due-text", `Your trip starts ${shortDate(b.start)}.`);
+  } else if (days < 0) {
+    setText("due-title", `Overdue since ${shortDate(b.balanceDue)}`);
+    setText("due-text", `Please pay now to keep your seats. Your trip starts ${shortDate(b.start)}.`);
+  } else {
+    setText("due-title", days === 0 ? "Due today" : `Due ${shortDate(b.balanceDue)}`);
+    setText(
+      "due-text",
+      days === 0
+        ? `Balances are due ${BALANCE_DUE_DAYS} days before departure.`
+        : `${plural(days, "day")} left · ${BALANCE_DUE_DAYS} days before departure`
+    );
+  }
+  setText("pay-btn", `Pay ${moneyExact(b.remainingCents)}`);
+
+  messageBox.hidden = true;
+  card.hidden = false;
+  payStep.hidden = false;
+  doneStep.hidden = true;
+}
+
+function showMethodFields() {
+  form.elements.method.forEach((r) => (r.checked = r.value === method));
+  const wallet = method !== "card";
+  form.querySelector('[data-method-fields="card"]').hidden = wallet;
+  form.querySelector('[data-method-fields="wallet"]').hidden = !wallet;
+  setText("wallet-label", method === "paypal" ? "PayPal email" : "Alipay account (email or mobile number)");
+}
+
+form.addEventListener("change", (e) => {
+  if (e.target.name !== "method") return;
+  method = e.target.value;
+  showErrors(form, {});
+  showMethodFields();
+});
+wireFieldErrors(form);
+formatCardInputs(form);
+
+const payError = (msg) => (form.querySelector('[data-error="payment"]').textContent = msg || "");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  payError("");
+  if (!showErrors(form, paymentErrors(form, method, today))) return;
+
+  const btn = bound("pay-btn");
+  const label = btn.textContent;
+  busy = true;
+  btn.disabled = true;
+  btn.textContent = "Processing…";
+
+  let res = null;
+  let body = {};
+  try {
+    res = await fetch("/api/booking/pay-balance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        reference: booking.reference,
+        method,
+        last4: method === "card" ? cardLast4(form) : undefined,
+      }),
+    });
+    body = await res.json().catch(() => ({}));
+  } catch {
+    res = null;
+  }
+
+  busy = false;
+  btn.disabled = false;
+  btn.textContent = label;
+
+  if (!res) return payError("Can't reach the server. Check your connection and try again.");
+  if (res.status === 401) {
+    return showMessage("Please log in again", "Your session ended. Log in, then open this page again from your notifications.", {
+      href: "/login.html",
+      label: "Log In",
+    });
+  }
+  if (res.ok) {
+    clearPaymentFields(form);
+    booking = body.booking;
+    return renderDone(body.paidNowCents);
+  }
+  if (res.status === 409 && body.booking?.remainingCents === 0) {
+    booking = body.booking;
+    return renderDone(null);
+  }
+  payError(body.error || "Something went wrong. Please try again.");
+});
+
+/* ---------- done ---------- */
+function renderDone(paidNowCents) {
+  const b = booking;
+  const via =
+    b.balanceMethod === "card" ? `card ending ${b.balanceLast4}` : b.balanceMethod === "paypal" ? "PayPal" : b.balanceMethod === "alipay" ? "Alipay" : "";
+  const fresh = paidNowCents !== null;
+
+  setText("done-title", fresh ? "Balance Paid!" : "Already Paid in Full");
+  setText(
+    "done-text",
+    fresh
+      ? `Thank you! Your ${b.city} trip is now fully paid. Nothing else is due, and we'll see you on ${shortDate(b.start)}.`
+      : `There's nothing left to pay on this booking. Your ${b.city} trip on ${shortDate(b.start)} is all set.`
+  );
+  setText("reference", b.reference);
+  setText("paid-now", fresh ? `${moneyExact(paidNowCents)}${via ? ` via ${via}` : ""}` : "—");
+  setText("paid-total", moneyExact(b.paidCents));
+  bound("paid-now").closest("div").hidden = !fresh;
+
+  messageBox.hidden = true;
+  card.hidden = false;
+  payStep.hidden = true;
+  doneStep.hidden = false;
+  doneStep.querySelector("h2").focus();
+}
+
+/* ---------- start ---------- */
+async function start() {
+  if (!/^GT-[A-Z0-9]{6}$/.test(ref)) {
+    return showMessage("Booking not found", "This payment link is missing a booking reference. Open it again from your notifications.", {
+      href: "/",
+      label: "Go to Home",
+    });
+  }
+
+  const user = await currentUser();
+  if (!user) {
+    return showMessage("Log in to pay your balance", `Log in to the account you booked with to pay for booking ${ref}.`, {
+      href: "/login.html",
+      label: "Log In",
+    });
+  }
+
+  let res = null;
+  let body = {};
+  try {
+    res = await fetch(`/api/booking?ref=${encodeURIComponent(ref)}`, { credentials: "same-origin" });
+    body = await res.json().catch(() => ({}));
+  } catch {
+    res = null;
+  }
+  if (!res) {
+    return showMessage("Can't reach the server", "Check your connection and refresh the page.", null);
+  }
+  if (!res.ok) {
+    return showMessage("Booking not found", body.error || "We couldn't load this booking.", { href: "/contacts.html", label: "Contact Us" });
+  }
+
+  booking = body.booking;
+  today = body.today || today;
+
+  if (booking.remainingCents <= 0) return renderDone(null);
+  if (booking.start <= today) {
+    return showMessage(
+      "This trip has already started",
+      `Booking ${booking.reference} still shows ${moneyExact(booking.remainingCents)} unpaid. Please contact us to settle it.`,
+      { href: "/contacts.html", label: "Contact Us" }
+    );
+  }
+
+  document.title = `Pay Balance · ${booking.reference} — GlobeTrek`;
+  renderPay();
+  showMethodFields();
+}
+
+start();

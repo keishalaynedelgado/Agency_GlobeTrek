@@ -81,6 +81,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, created_at);
 `);
 
+// Columns added after the first release: add them to databases that don't have them yet.
+const bookingCols = new Set(db.prepare("PRAGMA table_info(bookings)").all().map((c) => c.name));
+for (const [name, type] of [
+  ["balance_paid_at", "TEXT"],
+  ["balance_method", "TEXT"],
+  ["balance_card_last4", "TEXT"],
+]) {
+  if (!bookingCols.has(name)) db.exec(`ALTER TABLE bookings ADD COLUMN ${name} ${type}`);
+}
+
 // Drop expired sessions on start-up.
 db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
 
@@ -121,6 +131,20 @@ export const q = {
     FROM bookings
     WHERE user_id = ? AND status = 'downpayment_paid' AND paid_cents < total_cents AND slot_start >= ?
     ORDER BY balance_due
+  `),
+
+  // One booking, only if it belongs to this user.
+  userBooking: db.prepare(`
+    SELECT reference, tour_id, slot_start, travelers, lead_name, total_cents, paid_cents,
+           balance_due, status, payment_method, card_last4, balance_paid_at, balance_method, balance_card_last4
+    FROM bookings WHERE reference = ? AND user_id = ?
+  `),
+  // Pays off the rest. The status check makes a double submit a no-op (changes = 0).
+  payBalance: db.prepare(`
+    UPDATE bookings
+    SET paid_cents = total_cents, status = 'paid', balance_paid_at = datetime('now'),
+        balance_method = ?, balance_card_last4 = ?
+    WHERE reference = ? AND user_id = ? AND status = 'downpayment_paid'
   `),
 
   insertMessage: db.prepare(

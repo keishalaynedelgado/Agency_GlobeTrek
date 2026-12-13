@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pay Your Balance — GlobeTrek</title>
+  <meta name="description" content="Pay the remaining balance on your GlobeTrek booking." />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/assets/images/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/packages.css" />
+  <link rel="stylesheet" href="/css/booking.css" />
+  <link rel="stylesheet" href="/css/pay.css" />
+</head>
+<body class="packages-body">
+  <!-- Navigation -->
+  <header class="site-header site-header--bar site-header--light">
+    <a href="/" class="logo" aria-label="GlobeTrek home">
+      <img src="/assets/images/logo-horizontal.png" alt="GlobeTrek Booking" width="710" height="200" />
+    </a>
+
+    <nav class="nav-links" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/packages.html">Packages</a>
+      <a href="/about.html">About Us</a>
+      <a href="/contacts.html">Contacts</a>
+      <a href="/faq.html">FAQ</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a href="/login.html" class="btn btn-ghost">Log In</a>
+      <a href="/signup.html" class="btn btn-primary">Sign Up</a>
+    </div>
+  </header>
+
+  <!-- Pay the remaining balance of a booking: /pay.html?ref=GT-XXXXXX (js/pay.js) -->
+  <main class="pay-page">
+    <div class="pay-wrap">
+      <a href="/" class="pay-back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        Back to home
+      </a>
+
+      <!-- Loading / not logged in / not found -->
+      <div class="pay-message" id="pay-message" role="status">
+        <span class="pay-spinner" aria-hidden="true"></span>
+        <p>Loading your booking…</p>
+      </div>
+
+      <div class="bk-card" id="pay-card" hidden>
+        <!-- Pay -->
+        <section class="bk-step bk-step--pay" data-step="pay" aria-labelledby="pay-title">
+          <aside class="bk-summary">
+            <h2 class="bk-summary-title">Booking Summary</h2>
+            <img class="bk-summary-photo" data-bind="image" alt="" />
+            <h3 data-bind="place"></h3>
+            <p class="bk-summary-sub" data-bind="trip-line"></p>
+            <dl class="bk-lines">
+              <div><dt>Package Price</dt><dd data-bind="total"></dd></div>
+              <div><dt>Paid so far</dt><dd data-bind="paid"></dd></div>
+            </dl>
+            <div class="bk-remaining"><span>Remaining:</span><strong data-bind="remaining"></strong></div>
+            <p class="bk-summary-note" data-bind="ref-line"></p>
+          </aside>
+
+          <form class="bk-main" id="pay-form" novalidate>
+            <header class="bk-head">
+              <h1 id="pay-title" tabindex="-1">Pay Your Remaining Balance</h1>
+              <p>Settle the rest of your trip and you're all set to go.</p>
+            </header>
+
+            <div class="pay-due" data-bind="due-box">
+              <span class="pay-due-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+              </span>
+              <div>
+                <strong data-bind="due-title"></strong>
+                <span data-bind="due-text"></span>
+              </div>
+              <span class="pay-due-amount" data-bind="due-amount"></span>
+            </div>
+
+            <fieldset class="bk-group">
+              <legend>Payment Method</legend>
+              <div class="bk-methods">
+                <label class="bk-method">
+                  <input type="radio" name="method" value="card" checked />
+                  <span class="brand brand--visa" aria-label="Credit or debit card">VISA</span>
+                </label>
+                <label class="bk-method">
+                  <input type="radio" name="method" value="alipay" />
+                  <span class="brand brand--alipay">Alipay</span>
+                </label>
+                <label class="bk-method">
+                  <input type="radio" name="method" value="paypal" />
+                  <span class="brand brand--paypal">Pay<b>Pal</b></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="bk-grid" data-method-fields="card">
+              <div class="bk-field bk-span">
+                <label for="p-cardNumber">Card Number</label>
+                <input id="p-cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" />
+                <span class="field-error" data-error-for="cardNumber"></span>
+              </div>
+              <div class="bk-field bk-span">
+                <label for="p-cardName">Card Holder</label>
+                <input id="p-cardName" name="cardName" autocomplete="cc-name" maxlength="100" />
+                <span class="field-error" data-error-for="cardName"></span>
+              </div>
+              <div class="bk-field">
+                <label for="p-cardExpiry">MM/YY</label>
+                <input id="p-cardExpiry" name="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" />
+                <span class="field-error" data-error-for="cardExpiry"></span>
+              </div>
+              <div class="bk-field">
+                <label for="p-cardCvv">CVV</label>
+                <input id="p-cardCvv" name="cardCvv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" />
+                <span class="field-error" data-error-for="cardCvv"></span>
+              </div>
+            </div>
+
+            <div class="bk-grid" data-method-fields="wallet" hidden>
+              <div class="bk-field bk-span">
+                <label for="p-wallet" data-bind="wallet-label">Account email or mobile number</label>
+                <input id="p-wallet" name="wallet" autocomplete="email" maxlength="254" />
+                <span class="field-error" data-error-for="wallet"></span>
+              </div>
+            </div>
+
+            <p class="bk-error" data-error="payment" role="alert"></p>
+            <button type="submit" class="bk-btn bk-btn--wide" data-bind="pay-btn">Pay Balance</button>
+            <p class="pay-secure">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+              Only the last 4 digits of your card are kept for your receipt.
+            </p>
+          </form>
+        </section>
+
+        <!-- Done -->
+        <section class="pay-done" data-step="done" aria-labelledby="pay-done-title" hidden>
+          <span class="bk-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+          </span>
+          <h2 id="pay-done-title" tabindex="-1" data-bind="done-title">Balance Paid!</h2>
+          <p class="pay-done-text" data-bind="done-text"></p>
+          <div class="bk-receipt">
+            <span class="bk-receipt-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>
+            </span>
+            <dl>
+              <div><dt>Booking reference</dt><dd data-bind="reference"></dd></div>
+              <div><dt>Paid now</dt><dd data-bind="paid-now"></dd></div>
+              <div><dt>Total paid</dt><dd data-bind="paid-total"></dd></div>
+            </dl>
+          </div>
+          <div class="pay-done-actions">
+            <a href="/" class="bk-btn">Back to Home</a>
+            <a href="/packages.html" class="pay-link">Browse more packages</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/js/session.js"></script>
+  <script type="module" src="/js/pay.js"></script>
+</body>
+</html>

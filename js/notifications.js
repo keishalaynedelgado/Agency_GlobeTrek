@@ -75,11 +75,11 @@ function reminderItem(r) {
   p.append(el("span", "notify-due", due));
   content.append(p);
 
-  const meta = el("span", "notify-meta", `Ref ${r.reference} · departs ${date(r.departure)} · `);
-  const link = el("a", null, "Contact us to pay");
-  link.href = "/contacts.html";
-  meta.append(link);
-  content.append(meta);
+  content.append(el("span", "notify-meta", `Ref ${r.reference} · departs ${date(r.departure)}`));
+
+  const pay = el("a", "notify-pay", `Pay ${money(r.remainingCents)} now`);
+  pay.href = `/pay.html?ref=${encodeURIComponent(r.reference)}`;
+  content.append(pay);
   return li;
 }
 
