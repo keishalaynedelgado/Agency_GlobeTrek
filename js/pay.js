@@ -12,6 +12,10 @@ import {
   wireFieldErrors,
 } from "./payment-form.js";
 
+// Written as new URL(..., import.meta.url) so Vite bundles it into the build
+// (a plain "/assets/..." string in JS isn't copied to dist/ and would 404).
+const FALLBACK_IMAGE = new URL("../assets/images/about-hero.jpg", import.meta.url).href;
+
 const ref = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase();
 const messageBox = document.getElementById("pay-message");
 const card = document.getElementById("pay-card");
@@ -51,7 +55,7 @@ function renderPay() {
   const b = booking;
   const tour = findTour(b.tourId);
   const img = bound("image");
-  img.src = tour?.image || COUNTRIES[tour?.country]?.image || "/assets/images/about-hero.jpg";
+  img.src = tour?.image || COUNTRIES[tour?.country]?.image || FALLBACK_IMAGE;
   img.onerror = () => img.remove();
 
   setText("place", [b.city, b.countryName].filter(Boolean).join(", "));
