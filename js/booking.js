@@ -493,6 +493,6 @@ function renderDone() {
   setText("paid", `${moneyExact(b.paidCents)} via ${via}`);
   setText(
     "next",
-    `Pay the remaining ${moneyExact(b.remainingCents)} by ${longDate(b.balanceDue)}. You can pay it online any time from the bell on the home page.`
+    `Pay the remaining ${moneyExact(b.remainingCents)} by ${longDate(b.balanceDue)}. You can pay it online any time from the notification bell at the top of any page.`
   );
 }

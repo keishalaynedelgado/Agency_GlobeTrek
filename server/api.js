@@ -430,7 +430,7 @@ async function payBalance(req, res) {
   send(res, 200, { paidNowCents: remaining, booking: updated });
 }
 
-/* ---------- notifications (bell on the home page) ---------- */
+/* ---------- notifications (bell on every page) ---------- */
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysBetween = (fromISO, toISO) =>
   Math.round((Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / DAY_MS);
