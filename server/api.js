@@ -77,20 +77,51 @@ const publicUser = (u) => ({
   email: u.email,
 });
 
-/* ---------- simple login rate limit (per IP + email, in memory) ---------- */
-const attempts = new Map();
+/* ---------- rate limits (in memory, per server process) ---------- */
+// Each key gets a 15-minute window, counted from its first hit.
 const WINDOW_MS = 15 * 60 * 1000;
-const MAX_FAILS = 8;
+const LIMITS = {
+  loginEmail: 8, // failed logins for one email from one IP (guessing one password)
+  loginIp: 30, // failed logins from one IP across all emails (trying many accounts)
+  signupIp: 10, // sign-ups from one IP, incl. "email already registered" (spam, email probing)
+};
+const hits = new Map(); // key → { first, count }
 
-function tooManyAttempts(key) {
-  const a = attempts.get(key);
-  if (!a || Date.now() - a.first > WINDOW_MS) return false;
-  return a.count >= MAX_FAILS;
+const liveEntry = (key) => {
+  const a = hits.get(key);
+  return a && Date.now() - a.first <= WINDOW_MS ? a : null;
+};
+const isLimited = (key, max) => (liveEntry(key)?.count ?? 0) >= max;
+function hit(key) {
+  const a = liveEntry(key);
+  if (a) a.count++;
+  else hits.set(key, { first: Date.now(), count: 1 });
 }
-function recordFail(key) {
-  const a = attempts.get(key);
-  if (!a || Date.now() - a.first > WINDOW_MS) attempts.set(key, { first: Date.now(), count: 1 });
-  else a.count++;
+/** Seconds until `key`'s window resets, for the Retry-After header. */
+const retryAfter = (key) => {
+  const a = liveEntry(key);
+  return a ? Math.max(1, Math.ceil((a.first + WINDOW_MS - Date.now()) / 1000)) : 1;
+};
+
+// Drop expired windows so the map doesn't grow forever. unref(): don't keep the process alive.
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, a] of hits) if (now - a.first > WINDOW_MS) hits.delete(key);
+}, 5 * 60 * 1000).unref();
+
+function tooMany(res, key) {
+  res.setHeader("Retry-After", String(retryAfter(key)));
+  send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
+}
+
+// The visitor's IP. Behind a reverse proxy (nginx, a host's load balancer) every request
+// comes from the proxy, so set TRUST_PROXY=1 there to use the X-Forwarded-For address instead.
+function clientIp(req) {
+  if (process.env.TRUST_PROXY === "1") {
+    const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    if (forwarded) return forwarded;
+  }
+  return req.socket.remoteAddress || "unknown";
 }
 
 /* ---------- helpers ---------- */
@@ -146,6 +177,12 @@ async function signup(req, res) {
   if (body.terms !== true) errors.terms = "Please accept the terms & conditions.";
   if (Object.keys(errors).length) return send(res, 422, { error: "Please fix the highlighted fields.", errors });
 
+  // Counts new accounts and "already registered" answers, so one IP can't
+  // mass-create accounts or test which emails have one.
+  const ipKey = `signup-ip:${clientIp(req)}`;
+  if (isLimited(ipKey, LIMITS.signupIp)) return tooMany(res, ipKey);
+  hit(ipKey);
+
   if (q.userByEmail.get(email)) {
     return send(res, 409, {
       error: "An account with this email already exists.",
@@ -176,19 +213,23 @@ async function login(req, res) {
     return send(res, 422, { error: "Enter your email and password." });
   }
 
-  const key = `${req.socket.remoteAddress}|${email}`;
-  if (tooManyAttempts(key)) {
-    return send(res, 429, { error: "Too many attempts. Please wait a few minutes and try again." });
-  }
+  const ip = clientIp(req);
+  const ipKey = `login-ip:${ip}`;
+  const emailKey = `login:${ip}|${email}`;
+  if (isLimited(ipKey, LIMITS.loginIp)) return tooMany(res, ipKey);
+  if (isLimited(emailKey, LIMITS.loginEmail)) return tooMany(res, emailKey);
 
   const user = q.userByEmail.get(email);
   const ok = await verifyPassword(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !ok) {
-    recordFail(key);
+    hit(ipKey);
+    hit(emailKey);
     return send(res, 401, { error: "Incorrect email or password." });
   }
 
-  attempts.delete(key);
+  // Clear this email's count only: the per-IP count stays, so logging in to one
+  // account can't reset the limit for guessing at others.
+  hits.delete(emailKey);
   q.touchLogin.run(user.id);
   startSession(res, user.id, body.remember === true ? LONG_SESSION : SHORT_SESSION, isSecure(req));
   send(res, 200, { user: publicUser(user) });
