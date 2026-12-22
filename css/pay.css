@@ -137,6 +137,27 @@
   color: #b42318;
 }
 
+/* the agency couldn't confirm the last payment */
+.pay-rejected {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-left: 4px solid #c0392b;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #7a1f16;
+}
+.pay-rejected[hidden] {
+  display: none;
+}
+.pay-rejected strong {
+  font-size: 15px;
+}
+.pay-rejected p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .pay-secure {
   display: flex;
   align-items: center;

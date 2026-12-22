@@ -2,7 +2,8 @@
 //
 // Booking status: 'payment_pending' (first payment not accepted yet) → 'downpayment_paid'
 // (downpayment accepted, balance owing) → 'paid' (all accepted). paid_cents only counts
-// payments an admin has accepted; see the payments table.
+// payments an admin has accepted; see the payments table. If the first payment is rejected,
+// the booking stays 'payment_pending' (seats still held) until the customer pays again.
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -97,14 +98,11 @@ for (const [name, type] of [
 }
 
 // Payment records. Every payment a customer makes (the downpayment or full payment when
-// booking, and the balance later) is saved here as 'pending'. It only counts towards
-// bookings.paid_cents once an admin accepts it in the admin app (Travel_agency_admin, Payments).
-// Created in one transaction with the first-start fill below, so a crash can't leave it half done.
-db.exec("BEGIN IMMEDIATE");
-try {
-  const hadPayments = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get();
-  db.exec(`
-  CREATE TABLE IF NOT EXISTS payments (
+// booking, and the balance later) is saved here as 'pending'. An admin then accepts or rejects
+// it in the admin app (Travel_agency_admin, Payments). Only accepted payments count towards
+// bookings.paid_cents. A rejected one carries the admin's message, and the customer pays again.
+const paymentsTable = (name) => `
+  CREATE TABLE ${name} (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     booking_reference TEXT    NOT NULL REFERENCES bookings(reference) ON DELETE CASCADE,
     user_id           INTEGER NOT NULL,
@@ -112,18 +110,44 @@ try {
     amount_cents      INTEGER NOT NULL CHECK (amount_cents > 0),
     method            TEXT    NOT NULL CHECK (method IN ('card', 'alipay', 'paypal')),
     card_last4        TEXT,
-    status            TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted')),
+    status            TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
     created_at        TEXT    NOT NULL DEFAULT (datetime('now')),
     accepted_at       TEXT,
-    accepted_by       INTEGER -- the admin's user id; NULL for payments recorded before payment review
-  );
-  CREATE INDEX IF NOT EXISTS idx_payments_booking ON payments(booking_reference);
-  CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at);
+    accepted_by       INTEGER, -- the admin's user id; NULL for payments recorded before payment review
+    rejected_at       TEXT,
+    rejected_by       INTEGER, -- the admin's user id
+    rejection_note    TEXT     -- the admin's message to the customer
+  )`;
 
-  -- An accepted payment is final.
-  CREATE TRIGGER IF NOT EXISTS payments_accepted_no_update BEFORE UPDATE ON payments
-    WHEN OLD.status = 'accepted'
-    BEGIN SELECT RAISE(ABORT, 'Accepted payments cannot be changed'); END;
+// Created (or upgraded) in one transaction with the first-start fill below, so a crash
+// can't leave it half done.
+db.exec("BEGIN IMMEDIATE");
+try {
+  const existing = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get();
+  const hadPayments = Boolean(existing);
+  if (!existing) {
+    db.exec(paymentsTable("payments"));
+  } else if (!existing.sql.includes("'rejected'")) {
+    // Tables from before rejections existed: SQLite can't change a CHECK, so copy the rows
+    // into a new table (ids and all) and swap it in. Its trigger goes with the old table.
+    db.exec(`
+      ${paymentsTable("payments_new")};
+      INSERT INTO payments_new (id, booking_reference, user_id, kind, amount_cents, method, card_last4,
+                                status, created_at, accepted_at, accepted_by)
+        SELECT id, booking_reference, user_id, kind, amount_cents, method, card_last4,
+               status, created_at, accepted_at, accepted_by FROM payments;
+      DROP TABLE payments;
+      ALTER TABLE payments_new RENAME TO payments;
+    `);
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_payments_booking ON payments(booking_reference);
+    CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at);
+
+    -- Once accepted or rejected, a payment is final.
+    CREATE TRIGGER IF NOT EXISTS payments_reviewed_no_update BEFORE UPDATE ON payments
+      WHEN OLD.status != 'pending'
+      BEGIN SELECT RAISE(ABORT, 'Accepted or rejected payments cannot be changed'); END;
   `);
 
   // First start with the payments table: record what bookings made before it had already
@@ -189,7 +213,7 @@ export const q = {
   // Bookings that still have money owing on a trip that hasn't left yet, with how much of it
   // the customer has paid and is waiting for the agency to accept (pending_cents).
   openBalances: db.prepare(`
-    SELECT reference, tour_id, slot_start, travelers, total_cents, paid_cents, balance_due, status,
+    SELECT reference, tour_id, slot_start, travelers, total_cents, paid_cents, balance_due, status, payment_option,
            (SELECT COALESCE(SUM(amount_cents), 0) FROM payments p
              WHERE p.booking_reference = bookings.reference AND p.status = 'pending') AS pending_cents
     FROM bookings
@@ -200,26 +224,32 @@ export const q = {
 
   // One booking, only if it belongs to this user.
   userBooking: db.prepare(`
-    SELECT reference, tour_id, slot_start, travelers, lead_name, total_cents, paid_cents,
+    SELECT reference, tour_id, slot_start, travelers, lead_name, total_cents, paid_cents, payment_option,
            balance_due, status, payment_method, card_last4, balance_paid_at, balance_method, balance_card_last4,
            (SELECT COALESCE(SUM(amount_cents), 0) FROM payments p
              WHERE p.booking_reference = bookings.reference AND p.status = 'pending') AS pending_cents
     FROM bookings WHERE reference = ? AND user_id = ?
   `),
 
-  /* ---------- payments (pending until an admin accepts them in the admin app) ---------- */
+  /* ---------- payments (pending until an admin accepts or rejects them in the admin app) ---------- */
   insertPayment: db.prepare(`
     INSERT INTO payments (booking_reference, user_id, kind, amount_cents, method, card_last4)
     VALUES (?, ?, ?, ?, ?, ?)
   `),
-  // The balance, as a pending payment: only once the downpayment is accepted and while no
-  // other payment is waiting, so a double submit is a no-op (changes = 0).
-  insertBalancePayment: db.prepare(`
+  // A payment made on pay.html (the balance, or again after a rejection), as pending. Only while
+  // the booking is still in :status and no other payment is waiting, so a double submit is a
+  // no-op (changes = 0).
+  insertLaterPayment: db.prepare(`
     INSERT INTO payments (booking_reference, user_id, kind, amount_cents, method, card_last4)
-    SELECT b.reference, b.user_id, 'balance', b.total_cents - b.paid_cents, ?, ?
+    SELECT b.reference, b.user_id, :kind, :amount, :method, :last4
     FROM bookings b
-    WHERE b.reference = ? AND b.user_id = ? AND b.status = 'downpayment_paid' AND b.paid_cents < b.total_cents
+    WHERE b.reference = :ref AND b.user_id = :userId AND b.status = :status AND b.paid_cents < b.total_cents
       AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_reference = b.reference AND p.status = 'pending')
+  `),
+  // The booking's most recent payment, to tell the customer when it was rejected and why.
+  lastPayment: db.prepare(`
+    SELECT status, kind, amount_cents, rejection_note, rejected_at
+    FROM payments WHERE booking_reference = ? ORDER BY id DESC LIMIT 1
   `),
 
   insertMessage: db.prepare(

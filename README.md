@@ -6,7 +6,9 @@ A travel agency website for group city tours in Asia (China, Malaysia, Korea, Ja
 
 Every payment (the downpayment or full payment when booking, and the balance later) is saved as a **pending** payment record in the `payments` table. It's taken off the booking's balance only once an admin accepts it on the **Payments** page of the admin app (`../Travel_agency_admin`). Until then the customer sees "Payment being confirmed" in the notification bell and on the balance page, and can't pay the balance yet. When it's accepted, they get a "Payment confirmed" message.
 
-Booking status: `payment_pending` (first payment not accepted yet) → `downpayment_paid` (downpayment accepted, balance owing) → `paid` (everything accepted). `paid_cents` only counts accepted payments.
+An admin can also **reject** a payment with a message (for example, the payment wasn't received). The booking and its seats stay as they were. The customer gets "Payment not confirmed" with that message, and a **Pay again** button in the bell. `pay.html` then shows the message and takes the payment again: the downpayment or full payment if that was rejected, otherwise the balance.
+
+Booking status: `payment_pending` (first payment not accepted yet, or rejected) → `downpayment_paid` (downpayment accepted, balance owing) → `paid` (everything accepted). `paid_cents` only counts accepted payments.
 
 The first time the server starts with this version, it records what existing bookings had already paid as accepted payments, so their balances don't change.
 

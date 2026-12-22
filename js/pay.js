@@ -2,6 +2,8 @@
 // Linked from the payment reminders in the notification bell (js/notifications.js).
 // The payment is saved as pending: the agency confirms it in the admin app, and only then
 // is it taken off the balance. While a payment is being confirmed, this page says so.
+// If the agency rejected the last payment, this page shows its reason and the customer pays
+// again: the first payment (booking still 'payment_pending') or the balance.
 import { BALANCE_DUE_DAYS, COUNTRIES, findTour, todayISO } from "./booking-data.js";
 import { currentUser } from "./session.js";
 import { dateRange, daysBetween, moneyExact, plural, shortDate } from "./format.js";
@@ -67,11 +69,30 @@ function renderPay() {
   setText("remaining", moneyExact(b.remainingCents));
   setText("ref-line", `Booking ${b.reference} · Lead traveler ${b.leadName}`);
 
-  const days = b.balanceDue ? daysBetween(today, b.balanceDue) : null;
+  const firstPayment = b.status === "payment_pending"; // paying the first payment again
+  const amount = b.next.amountCents;
+  setText("title", firstPayment ? "Complete Your Payment" : "Pay Your Remaining Balance");
+  setText(
+    "subtitle",
+    firstPayment ? "Your seats are held. Pay again to confirm your booking." : "Settle the rest of your trip and you're all set to go."
+  );
+
+  const rejectedBox = bound("rejected-box");
+  rejectedBox.hidden = !b.rejection;
+  if (b.rejection) {
+    setText("rejected-title", `We couldn't confirm your payment of ${moneyExact(b.rejection.amountCents)}`);
+    setText("rejected-note", b.rejection.note || "Please try again, or contact us if you need help.");
+  }
+
+  const days = b.balanceDue && !firstPayment ? daysBetween(today, b.balanceDue) : null;
   const box = bound("due-box");
-  box.classList.toggle("is-overdue", days !== null && days < 0);
-  setText("due-amount", moneyExact(b.remainingCents));
-  if (days === null) {
+  box.classList.toggle("is-overdue", firstPayment || (days !== null && days < 0));
+  setText("due-amount", moneyExact(amount));
+  if (firstPayment) {
+    const kind = b.next.kind === "full" ? "Full payment" : "Downpayment";
+    setText("due-title", `${kind} due now`);
+    setText("due-text", `Pay now to keep your seats. Your trip starts ${shortDate(b.start)}.`);
+  } else if (days === null) {
     setText("due-title", "Balance due before departure");
     setText("due-text", `Your trip starts ${shortDate(b.start)}.`);
   } else if (days < 0) {
@@ -86,7 +107,7 @@ function renderPay() {
         : `${plural(days, "day")} left · ${BALANCE_DUE_DAYS} days before departure`
     );
   }
-  setText("pay-btn", `Pay ${moneyExact(b.remainingCents)}`);
+  setText("pay-btn", `Pay ${moneyExact(amount)}`);
 
   messageBox.hidden = true;
   card.hidden = false;
@@ -158,7 +179,7 @@ form.addEventListener("submit", async (e) => {
     const via = method === "card" ? `card ending ${cardLast4(form)}` : method === "paypal" ? "PayPal" : "Alipay";
     clearPaymentFields(form);
     booking = body.booking;
-    return renderDone(body.paidNowCents, via);
+    return renderDone(body.paidNowCents, via, body.paidKind);
   }
   if (res.status === 409 && body.booking?.remainingCents === 0) {
     booking = body.booking;
@@ -185,7 +206,7 @@ function showPending() {
 /* ---------- done ---------- */
 // paidNowCents: just paid here (then waiting for the agency to confirm it), or null when
 // there was nothing left to pay.
-function renderDone(paidNowCents, via = "") {
+function renderDone(paidNowCents, via = "", kind = "balance") {
   const b = booking;
   const fresh = paidNowCents !== null;
 
@@ -193,7 +214,9 @@ function renderDone(paidNowCents, via = "") {
   setText(
     "done-text",
     fresh
-      ? `Thank you! We received your final payment for your ${b.city} trip. Our team will confirm it shortly, and you'll get a notification once your trip is fully paid.`
+      ? kind === "downpayment"
+        ? `Thank you! We received your downpayment for your ${b.city} trip. Our team will confirm it shortly, and you'll get a notification once it's applied to your booking.`
+        : `Thank you! We received your ${kind === "balance" ? "final payment" : "payment"} for your ${b.city} trip. Our team will confirm it shortly, and you'll get a notification once your trip is fully paid.`
       : `There's nothing left to pay on this booking. Your ${b.city} trip on ${shortDate(b.start)} is all set.`
   );
   setText("reference", b.reference);
@@ -253,7 +276,7 @@ async function start() {
     );
   }
 
-  document.title = `Pay Balance · ${booking.reference} — GlobeTrek`;
+  document.title = `${booking.status === "payment_pending" ? "Complete Payment" : "Pay Balance"} · ${booking.reference} — GlobeTrek`;
   renderPay();
   showMethodFields();
 }

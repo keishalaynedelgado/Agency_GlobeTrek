@@ -1,6 +1,7 @@
 // Notification bell, on every page that loads this script.
 // Shows the logged-in customer:
-//   • balance reminders: how much is still owed on each booking and when it's due
+//   • balance reminders: how much is still owed on each booking and when it's due, payments
+//     being confirmed, and payments the agency rejected (with its reason and a Pay again link)
 //   • messages from the agency: emails sent, chat replies and booking notices
 // The red bubble counts unpaid balances + unread messages. Opening the panel marks messages read.
 //
@@ -105,8 +106,25 @@ function pendingItem(r) {
   return li;
 }
 
+// The agency couldn't confirm the customer's last payment: show why, and let them pay again.
+function rejectedItem(r) {
+  const { li, content } = item("overdue", "balance", `Payment not confirmed: ${money(r.rejection.amountCents)}`);
+  li.classList.add("notify-item--balance");
+  const p = el("p");
+  p.append(`${r.tour} · ${r.travelers} traveler${r.travelers === 1 ? "" : "s"}. We couldn't confirm your payment. `);
+  if (r.rejection.note) p.append(el("span", "notify-due", `“${r.rejection.note}”`), " ");
+  p.append(r.status === "payment_pending" ? "Your booking is still held: please pay again to keep it." : "Please pay again.");
+  content.append(p);
+  content.append(el("span", "notify-meta", `Ref ${r.reference} · departs ${date(r.departure)}`));
+  const pay = el("a", "notify-pay", `Pay ${money(r.next.amountCents)} again`);
+  pay.href = `/pay.html?ref=${encodeURIComponent(r.reference)}`;
+  content.append(pay);
+  return li;
+}
+
 function reminderItem(r) {
   if (r.pendingCents > 0) return pendingItem(r);
+  if (r.rejection) return rejectedItem(r);
   const { li, content } = item(r.overdue ? "overdue" : "balance", "balance", `Balance left: ${money(r.remainingCents)}`);
   if (r.overdue) li.classList.add("notify-item--balance");
 
@@ -124,7 +142,7 @@ function reminderItem(r) {
 
   content.append(el("span", "notify-meta", `Ref ${r.reference} · departs ${date(r.departure)}`));
 
-  const pay = el("a", "notify-pay", `Pay ${money(r.remainingCents)} now`);
+  const pay = el("a", "notify-pay", `Pay ${money(r.next.amountCents)} now`);
   pay.href = `/pay.html?ref=${encodeURIComponent(r.reference)}`;
   content.append(pay);
   return li;

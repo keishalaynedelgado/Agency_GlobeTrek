@@ -4,6 +4,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { db, q } from "./db.js";
 import {
+  DOWNPAYMENT_RATE,
   MAX_TRAVELERS,
   bookingClosed,
   canPayDown,
@@ -393,8 +394,28 @@ async function createBooking(req, res) {
   });
 }
 
-/* ---------- paying the remaining balance (pay.html) ---------- */
+/* ---------- paying the balance, or paying again after a rejection (pay.html) ---------- */
 const REF_RE = /^GT-[A-Z0-9]{6}$/;
+
+/**
+ * What the customer pays next on pay.html: the first payment again if the agency rejected it
+ * (booking still 'payment_pending'), otherwise the balance.
+ */
+function nextPayment(b) {
+  if (b.status === "payment_pending") {
+    const full = b.payment_option === "full";
+    return { kind: full ? "full" : "downpayment", amountCents: full ? b.total_cents : Math.round(b.total_cents * DOWNPAYMENT_RATE) };
+  }
+  return { kind: "balance", amountCents: b.total_cents - b.paid_cents };
+}
+
+/** The agency's reason, when the booking's latest payment was rejected (and nothing since). */
+function lastRejection(ref) {
+  const p = q.lastPayment.get(ref);
+  return p?.status === "rejected"
+    ? { amountCents: p.amount_cents, kind: p.kind, note: p.rejection_note || "", rejectedAt: `${p.rejected_at.replace(" ", "T")}Z` }
+    : null;
+}
 
 function bookingView(b) {
   const tour = findTour(b.tour_id);
@@ -412,6 +433,8 @@ function bookingView(b) {
     paidCents: b.paid_cents, // accepted payments only
     remainingCents: b.total_cents - b.paid_cents,
     pendingCents: Number(b.pending_cents ?? 0), // paid, waiting for the agency to accept it
+    next: nextPayment(b), // { kind, amountCents }: what pay.html charges
+    rejection: lastRejection(b.reference), // { amountCents, kind, note, rejectedAt } or null
     balanceDue: b.balance_due,
     status: b.status,
     balancePaidAt: b.balance_paid_at,
@@ -432,7 +455,8 @@ function getBooking(req, res) {
 
 // POST /api/booking/pay-balance { reference, method, last4 }
 // NOTE: like POST /api/bookings, no money is charged here. Hook a payment provider in before going live.
-// Saves a pending balance payment; it's taken off the balance once an admin accepts it.
+// Saves a pending payment: the balance, or the first payment again after the agency rejected it.
+// It's taken off the balance once an admin accepts it.
 async function payBalance(req, res) {
   const user = currentUser(req);
   if (!user) return send(res, 401, { error: "Please log in to pay your balance." });
@@ -445,13 +469,14 @@ async function payBalance(req, res) {
   if (b.paid_cents >= b.total_cents) {
     return send(res, 409, { error: "This booking is already paid in full.", booking: bookingView(b) });
   }
-  if (b.pending_cents > 0 || b.status !== "downpayment_paid") {
+  if (b.pending_cents > 0) {
     return send(res, 409, {
-      error: b.status === "payment_pending" && !(b.pending_cents > 0)
-        ? "Please contact us about this booking's payment."
-        : "We're still confirming a payment on this booking. You can pay the rest once it's confirmed.",
+      error: "We're still confirming a payment on this booking. You can pay the rest once it's confirmed.",
       booking: bookingView(b),
     });
+  }
+  if (b.status !== "payment_pending" && b.status !== "downpayment_paid") {
+    return send(res, 409, { error: "Please contact us about this booking's payment.", booking: bookingView(b) });
   }
   if (b.slot_start <= todayISO()) {
     return send(res, 409, { error: "This trip has already started. Please contact us about the balance." });
@@ -463,18 +488,23 @@ async function payBalance(req, res) {
     return send(res, 422, { error: "Choose a payment method." });
   }
 
-  const remaining = b.total_cents - b.paid_cents;
+  const next = nextPayment(b);
   let changes;
   db.exec("BEGIN IMMEDIATE");
   try {
-    ({ changes } = q.insertBalancePayment.run(method, last4, ref, user.id));
+    ({ changes } = q.insertLaterPayment.run({
+      kind: next.kind, amount: next.amountCents, method, last4, ref, userId: user.id, status: b.status,
+    }));
     if (changes === 1) {
       const city = findTour(b.tour_id)?.city ?? "your";
+      const balance = next.kind === "balance";
       q.insertMessage.run(
         user.id, "system", "GlobeTrek Booking",
-        `Balance payment received for ${ref}`,
-        `We received your final payment of ${usd(remaining)} for your ${city} trip. ` +
-          "Our team will confirm it shortly, and we'll let you know here once your trip is fully paid."
+        `${balance ? "Balance payment" : "Payment"} received for ${ref}`,
+        `We received your ${balance ? "final payment" : "payment"} of ${usd(next.amountCents)} for your ${city} trip. ` +
+          (balance || next.kind === "full"
+            ? "Our team will confirm it shortly, and we'll let you know here once your trip is fully paid."
+            : "Our team will confirm it shortly, and we'll let you know here once it's applied.")
       );
     }
     db.exec("COMMIT");
@@ -492,7 +522,7 @@ async function payBalance(req, res) {
       booking: updated,
     });
   }
-  send(res, 200, { paidNowCents: remaining, booking: updated });
+  send(res, 200, { paidNowCents: next.amountCents, paidKind: next.kind, booking: updated });
 }
 
 /* ---------- notifications (bell on every page) ---------- */
@@ -519,9 +549,12 @@ function notifications(req, res) {
       paidCents: b.paid_cents,
       remainingCents: b.total_cents - b.paid_cents,
       pendingCents: Number(b.pending_cents), // paid, waiting for the agency to accept it
+      status: b.status,
+      next: nextPayment(b), // { kind, amountCents }: what the Pay button charges
+      rejection: b.pending_cents ? null : lastRejection(b.reference), // the agency's reason, if rejected
       balanceDue: b.balance_due,
       daysLeft,
-      overdue: daysLeft < 0 && !b.pending_cents,
+      overdue: daysLeft < 0 && !b.pending_cents && b.status === "downpayment_paid",
     };
   });
 

@@ -37,7 +37,7 @@
     </div>
   </header>
 
-  <!-- Pay the remaining balance of a booking: /pay.html?ref=GT-XXXXXX (js/pay.js) -->
+  <!-- Pay the remaining balance of a booking, or pay again after a rejected payment: /pay.html?ref=GT-XXXXXX (js/pay.js) -->
   <main class="pay-page">
     <div class="pay-wrap">
       <a href="/" class="pay-back">
@@ -69,9 +69,15 @@
 
           <form class="bk-main" id="pay-form" novalidate>
             <header class="bk-head">
-              <h1 id="pay-title" tabindex="-1">Pay Your Remaining Balance</h1>
-              <p>Settle the rest of your trip and you're all set to go.</p>
+              <h1 id="pay-title" tabindex="-1" data-bind="title">Pay Your Remaining Balance</h1>
+              <p data-bind="subtitle">Settle the rest of your trip and you're all set to go.</p>
             </header>
+
+            <!-- Shown when the agency couldn't confirm the last payment (js/pay.js) -->
+            <div class="pay-rejected" data-bind="rejected-box" role="note" hidden>
+              <strong data-bind="rejected-title"></strong>
+              <p data-bind="rejected-note"></p>
+            </div>
 
             <div class="pay-due" data-bind="due-box">
               <span class="pay-due-icon" aria-hidden="true">
