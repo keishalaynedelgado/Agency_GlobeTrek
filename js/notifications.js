@@ -88,7 +88,25 @@ function item(kind, iconKey, title, unread) {
   return { li, content };
 }
 
+// A payment the customer made that the agency hasn't confirmed yet: nothing to do, so no Pay button.
+function pendingItem(r) {
+  const { li, content } = item("balance", "balance", `Payment being confirmed: ${money(r.pendingCents)}`);
+  const p = el("p");
+  const after = r.remainingCents - r.pendingCents;
+  p.append(
+    `${r.tour} · ${r.travelers} traveler${r.travelers === 1 ? "" : "s"}. We received your payment and will take it off your balance once our team confirms it.`
+  );
+  if (after > 0) {
+    p.append(" ");
+    p.append(el("span", "notify-due", `${money(after)} will then be left, due ${date(r.balanceDue)}.`));
+  }
+  content.append(p);
+  content.append(el("span", "notify-meta", `Ref ${r.reference} · departs ${date(r.departure)}`));
+  return li;
+}
+
 function reminderItem(r) {
+  if (r.pendingCents > 0) return pendingItem(r);
   const { li, content } = item(r.overdue ? "overdue" : "balance", "balance", `Balance left: ${money(r.remainingCents)}`);
   if (r.overdue) li.classList.add("notify-item--balance");
 

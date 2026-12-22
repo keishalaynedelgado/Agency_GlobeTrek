@@ -1,8 +1,13 @@
 // SQLite database for GlobeTrek accounts and bookings (uses Node's built-in node:sqlite, Node 22.5+).
+//
+// Booking status: 'payment_pending' (first payment not accepted yet) → 'downpayment_paid'
+// (downpayment accepted, balance owing) → 'paid' (all accepted). paid_cents only counts
+// payments an admin has accepted; see the payments table.
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { DOWNPAYMENT_RATE } from "../js/booking-data.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const DB_PATH = process.env.DB_PATH || resolve(root, "data", "globetrek.db");
@@ -91,6 +96,62 @@ for (const [name, type] of [
   if (!bookingCols.has(name)) db.exec(`ALTER TABLE bookings ADD COLUMN ${name} ${type}`);
 }
 
+// Payment records. Every payment a customer makes (the downpayment or full payment when
+// booking, and the balance later) is saved here as 'pending'. It only counts towards
+// bookings.paid_cents once an admin accepts it in the admin app (Travel_agency_admin, Payments).
+// Created in one transaction with the first-start fill below, so a crash can't leave it half done.
+db.exec("BEGIN IMMEDIATE");
+try {
+  const hadPayments = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get();
+  db.exec(`
+  CREATE TABLE IF NOT EXISTS payments (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    booking_reference TEXT    NOT NULL REFERENCES bookings(reference) ON DELETE CASCADE,
+    user_id           INTEGER NOT NULL,
+    kind              TEXT    NOT NULL CHECK (kind IN ('downpayment', 'full', 'balance')),
+    amount_cents      INTEGER NOT NULL CHECK (amount_cents > 0),
+    method            TEXT    NOT NULL CHECK (method IN ('card', 'alipay', 'paypal')),
+    card_last4        TEXT,
+    status            TEXT    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted')),
+    created_at        TEXT    NOT NULL DEFAULT (datetime('now')),
+    accepted_at       TEXT,
+    accepted_by       INTEGER -- the admin's user id; NULL for payments recorded before payment review
+  );
+  CREATE INDEX IF NOT EXISTS idx_payments_booking ON payments(booking_reference);
+  CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status, created_at);
+
+  -- An accepted payment is final.
+  CREATE TRIGGER IF NOT EXISTS payments_accepted_no_update BEFORE UPDATE ON payments
+    WHEN OLD.status = 'accepted'
+    BEGIN SELECT RAISE(ABORT, 'Accepted payments cannot be changed'); END;
+  `);
+
+  // First start with the payments table: record what bookings made before it had already
+  // paid, as accepted payments, so their balances stay exactly as they were.
+  if (!hadPayments) {
+    const insert = db.prepare(`
+      INSERT INTO payments (booking_reference, user_id, kind, amount_cents, method, card_last4, status, created_at, accepted_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'accepted', ?, ?)
+    `);
+    for (const b of db.prepare("SELECT * FROM bookings WHERE paid_cents > 0 ORDER BY id").all()) {
+      const balancePaid = b.balance_paid_at && b.payment_option === "down";
+      const first = balancePaid ? Math.round(b.total_cents * DOWNPAYMENT_RATE) : b.paid_cents;
+      const kind = b.payment_option === "full" ? "full" : "downpayment";
+      insert.run(b.reference, b.user_id, kind, first, b.payment_method, b.card_last4, b.created_at, b.created_at);
+      if (balancePaid && b.total_cents > first) {
+        insert.run(
+          b.reference, b.user_id, "balance", b.total_cents - first,
+          b.balance_method || b.payment_method, b.balance_card_last4, b.balance_paid_at, b.balance_paid_at
+        );
+      }
+    }
+  }
+  db.exec("COMMIT");
+} catch (err) {
+  db.exec("ROLLBACK");
+  throw err;
+}
+
 // Drop expired sessions on start-up.
 db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
 
@@ -125,26 +186,40 @@ export const q = {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `),
 
-  // Bookings that still have money owing on a trip that hasn't left yet.
+  // Bookings that still have money owing on a trip that hasn't left yet, with how much of it
+  // the customer has paid and is waiting for the agency to accept (pending_cents).
   openBalances: db.prepare(`
-    SELECT reference, tour_id, slot_start, travelers, total_cents, paid_cents, balance_due
+    SELECT reference, tour_id, slot_start, travelers, total_cents, paid_cents, balance_due, status,
+           (SELECT COALESCE(SUM(amount_cents), 0) FROM payments p
+             WHERE p.booking_reference = bookings.reference AND p.status = 'pending') AS pending_cents
     FROM bookings
-    WHERE user_id = ? AND status = 'downpayment_paid' AND paid_cents < total_cents AND slot_start >= ?
+    WHERE user_id = ? AND status IN ('payment_pending', 'downpayment_paid') AND paid_cents < total_cents
+      AND slot_start >= ?
     ORDER BY balance_due
   `),
 
   // One booking, only if it belongs to this user.
   userBooking: db.prepare(`
     SELECT reference, tour_id, slot_start, travelers, lead_name, total_cents, paid_cents,
-           balance_due, status, payment_method, card_last4, balance_paid_at, balance_method, balance_card_last4
+           balance_due, status, payment_method, card_last4, balance_paid_at, balance_method, balance_card_last4,
+           (SELECT COALESCE(SUM(amount_cents), 0) FROM payments p
+             WHERE p.booking_reference = bookings.reference AND p.status = 'pending') AS pending_cents
     FROM bookings WHERE reference = ? AND user_id = ?
   `),
-  // Pays off the rest. The status check makes a double submit a no-op (changes = 0).
-  payBalance: db.prepare(`
-    UPDATE bookings
-    SET paid_cents = total_cents, status = 'paid', balance_paid_at = datetime('now'),
-        balance_method = ?, balance_card_last4 = ?
-    WHERE reference = ? AND user_id = ? AND status = 'downpayment_paid'
+
+  /* ---------- payments (pending until an admin accepts them in the admin app) ---------- */
+  insertPayment: db.prepare(`
+    INSERT INTO payments (booking_reference, user_id, kind, amount_cents, method, card_last4)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `),
+  // The balance, as a pending payment: only once the downpayment is accepted and while no
+  // other payment is waiting, so a double submit is a no-op (changes = 0).
+  insertBalancePayment: db.prepare(`
+    INSERT INTO payments (booking_reference, user_id, kind, amount_cents, method, card_last4)
+    SELECT b.reference, b.user_id, 'balance', b.total_cents - b.paid_cents, ?, ?
+    FROM bookings b
+    WHERE b.reference = ? AND b.user_id = ? AND b.status = 'downpayment_paid' AND b.paid_cents < b.total_cents
+      AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.booking_reference = b.reference AND p.status = 'pending')
   `),
 
   insertMessage: db.prepare(

@@ -2,6 +2,14 @@
 
 A travel agency website for group city tours in Asia (China, Malaysia, Korea, Japan, Singapore and Vietnam). Customers browse packages, create an account and book a tour. They can pay in full or pay a 50% downpayment now and the balance later. A notification bell shows balance reminders and messages from the agency.
 
+### Payment review
+
+Every payment (the downpayment or full payment when booking, and the balance later) is saved as a **pending** payment record in the `payments` table. It's taken off the booking's balance only once an admin accepts it on the **Payments** page of the admin app (`../Travel_agency_admin`). Until then the customer sees "Payment being confirmed" in the notification bell and on the balance page, and can't pay the balance yet. When it's accepted, they get a "Payment confirmed" message.
+
+Booking status: `payment_pending` (first payment not accepted yet) → `downpayment_paid` (downpayment accepted, balance owing) → `paid` (everything accepted). `paid_cents` only counts accepted payments.
+
+The first time the server starts with this version, it records what existing bookings had already paid as accepted payments, so their balances don't change.
+
 > **Payments are simulated.** No money is charged. The card form is checked in the browser, and only the last 4 digits are sent to the server, for the receipt. Before going live, connect a real payment provider such as Stripe, PayPal or Alipay. Use its hosted checkout so card details never touch this site.
 
 ## Requirements
@@ -49,7 +57,7 @@ js/         Browser scripts, one per page plus shared modules:
 assets/     Images and flags (bundled by Vite)
 server/
   api.js            All /api routes (accounts, bookings, payments, notifications)
-  db.js             SQLite tables and queries
+  db.js             SQLite tables and queries (including payment records)
   index.js          Production web server
   send-message.js   Agency tool for messaging customers
 ```

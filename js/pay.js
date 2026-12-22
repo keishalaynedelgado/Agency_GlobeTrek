@@ -1,5 +1,7 @@
 // Balance page (pay.html?ref=GT-XXXXXX): pay what's left on a downpayment booking.
 // Linked from the payment reminders in the notification bell (js/notifications.js).
+// The payment is saved as pending: the agency confirms it in the admin app, and only then
+// is it taken off the balance. While a payment is being confirmed, this page says so.
 import { BALANCE_DUE_DAYS, COUNTRIES, findTour, todayISO } from "./booking-data.js";
 import { currentUser } from "./session.js";
 import { dateRange, daysBetween, moneyExact, plural, shortDate } from "./format.js";
@@ -153,34 +155,50 @@ form.addEventListener("submit", async (e) => {
     });
   }
   if (res.ok) {
+    const via = method === "card" ? `card ending ${cardLast4(form)}` : method === "paypal" ? "PayPal" : "Alipay";
     clearPaymentFields(form);
     booking = body.booking;
-    return renderDone(body.paidNowCents);
+    return renderDone(body.paidNowCents, via);
   }
   if (res.status === 409 && body.booking?.remainingCents === 0) {
     booking = body.booking;
     return renderDone(null);
   }
+  if (res.status === 409 && body.booking?.pendingCents > 0) {
+    booking = body.booking;
+    return showPending();
+  }
   payError(body.error || "Something went wrong. Please try again.");
 });
 
-/* ---------- done ---------- */
-function renderDone(paidNowCents) {
+/* ---------- a payment is being confirmed ---------- */
+function showPending() {
   const b = booking;
-  const via =
-    b.balanceMethod === "card" ? `card ending ${b.balanceLast4}` : b.balanceMethod === "paypal" ? "PayPal" : b.balanceMethod === "alipay" ? "Alipay" : "";
+  showMessage(
+    "Payment being confirmed",
+    `We received your payment of ${moneyExact(b.pendingCents)} for booking ${b.reference}. ` +
+      "Our team will confirm it shortly and take it off your balance. You'll see a notification once it's done.",
+    { href: "/", label: "Back to Home" }
+  );
+}
+
+/* ---------- done ---------- */
+// paidNowCents: just paid here (then waiting for the agency to confirm it), or null when
+// there was nothing left to pay.
+function renderDone(paidNowCents, via = "") {
+  const b = booking;
   const fresh = paidNowCents !== null;
 
-  setText("done-title", fresh ? "Balance Paid!" : "Already Paid in Full");
+  setText("done-title", fresh ? "Payment Received!" : "Already Paid in Full");
   setText(
     "done-text",
     fresh
-      ? `Thank you! Your ${b.city} trip is now fully paid. Nothing else is due, and we'll see you on ${shortDate(b.start)}.`
+      ? `Thank you! We received your final payment for your ${b.city} trip. Our team will confirm it shortly, and you'll get a notification once your trip is fully paid.`
       : `There's nothing left to pay on this booking. Your ${b.city} trip on ${shortDate(b.start)} is all set.`
   );
   setText("reference", b.reference);
-  setText("paid-now", fresh ? `${moneyExact(paidNowCents)}${via ? ` via ${via}` : ""}` : "—");
-  setText("paid-total", moneyExact(b.paidCents));
+  setText("paid-now", fresh ? `${moneyExact(paidNowCents)}${via ? ` via ${via}` : ""} (being confirmed)` : "—");
+  setText("paid-total", fresh ? `${moneyExact(b.paidCents)} confirmed so far` : moneyExact(b.paidCents));
   bound("paid-now").closest("div").hidden = !fresh;
 
   messageBox.hidden = true;
@@ -226,6 +244,7 @@ async function start() {
   today = body.today || today;
 
   if (booking.remainingCents <= 0) return renderDone(null);
+  if (booking.pendingCents > 0) return showPending();
   if (booking.start <= today) {
     return showMessage(
       "This trip has already started",

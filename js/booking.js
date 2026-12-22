@@ -482,15 +482,16 @@ function renderDone() {
   const via = b.method === "card" ? `card ending ${b.last4}` : b.method === "paypal" ? "PayPal" : "Alipay";
 
   dlg.querySelector('[data-step="done"]').classList.toggle("is-paid-full", paidFull);
-  setText("done-title", paidFull ? "No Payment Left" : "You're all set!");
+  // The payment is pending until the agency confirms it in the admin app.
+  setText("done-title", paidFull ? "Payment Received!" : "You're all set!");
   setText(
     "done-text",
     paidFull
-      ? `You've paid ${moneyExact(b.paidCents)} for your ${S.tour.city} trip in full, so there's nothing left to pay. Your booking reference is ${b.reference}.`
-      : "We've received your payment successfully. Thank you for booking with GlobeTrek!"
+      ? `You've paid ${moneyExact(b.paidCents)} for your ${S.tour.city} trip in full, so there's nothing left to pay. Our team will confirm your payment shortly, and you'll get a notification once it's done. Your booking reference is ${b.reference}.`
+      : "We've received your payment. Our team will confirm it shortly, and you'll get a notification once it's applied to your booking. Thank you for booking with GlobeTrek!"
   );
   setText("reference", b.reference);
-  setText("paid", `${moneyExact(b.paidCents)} via ${via}`);
+  setText("paid", `${moneyExact(b.paidCents)} via ${via} (being confirmed)`);
   setText(
     "next",
     `Pay the remaining ${moneyExact(b.remainingCents)} by ${longDate(b.balanceDue)}. You can pay it online any time from the notification bell at the top of any page.`
