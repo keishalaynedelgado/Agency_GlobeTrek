@@ -359,10 +359,32 @@
               </div>
             </div>
 
-            <div class="bk-grid bk-grid--3">
-              <div class="bk-field">
-                <label for="t-birthDate">Date of Birth</label>
-                <input id="t-birthDate" name="birthDate" type="date" autocomplete="bday" required />
+            <div class="bk-grid">
+              <div class="bk-field bk-span" role="group" aria-labelledby="t-birthDate-label">
+                <label id="t-birthDate-label" for="t-birthDay">Date of Birth</label>
+                <div class="bk-dob">
+                  <input id="t-birthDay" aria-label="Day" placeholder="Day" autocomplete="bday-day" data-dob="day"
+                    inputmode="numeric" pattern="[0-9]*" maxlength="2" required />
+                  <select id="t-birthMonth" aria-label="Month" autocomplete="bday-month" data-dob="month" required>
+                    <option value="">Month</option>
+                    <option value="01">January</option>
+                    <option value="02">February</option>
+                    <option value="03">March</option>
+                    <option value="04">April</option>
+                    <option value="05">May</option>
+                    <option value="06">June</option>
+                    <option value="07">July</option>
+                    <option value="08">August</option>
+                    <option value="09">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                  </select>
+                  <select id="t-birthYear" aria-label="Year" autocomplete="bday-year" data-dob="year" required>
+                    <option value="">Year</option>
+                  </select>
+                </div>
+                <input id="t-birthDate" name="birthDate" type="hidden" />
                 <span class="field-error" data-error-for="birthDate"></span>
               </div>
               <div class="bk-field">

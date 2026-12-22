@@ -176,6 +176,54 @@ try {
   throw err;
 }
 
+// Destinations added in the admin app (Travel_agency_admin, Destinations): countries, their
+// city tours and departure dates, and photos. The built-in ones stay in js/booking-data.js;
+// these are added to them at run time (server/catalog.js). country_id can be a built-in
+// country (a new city in China) or one in catalog_countries.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS catalog_images (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    mime       TEXT    NOT NULL CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp')),
+    data       BLOB    NOT NULL,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS catalog_countries (
+    id         TEXT    PRIMARY KEY,               -- used in links: destination.html?country=<id>
+    name       TEXT    NOT NULL,
+    region     TEXT    NOT NULL DEFAULT 'Asia',
+    blurb      TEXT    NOT NULL DEFAULT '',       -- the card text on Tour Packages
+    tag        TEXT    NOT NULL DEFAULT '',       -- the label on its photo, e.g. "New"
+    image_id   INTEGER REFERENCES catalog_images(id),
+    visible    INTEGER NOT NULL DEFAULT 1,        -- 0 = hidden from the booking site for now
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS catalog_tours (
+    id         TEXT    PRIMARY KEY,               -- bookings.tour_id
+    country_id TEXT    NOT NULL,
+    city       TEXT    NOT NULL,
+    price      INTEGER NOT NULL CHECK (price > 0), -- per person, in USD
+    nights     INTEGER NOT NULL CHECK (nights BETWEEN 1 AND 30),
+    blurb      TEXT    NOT NULL DEFAULT '',
+    itinerary  TEXT    NOT NULL DEFAULT '',       -- one line per day
+    image_id   INTEGER REFERENCES catalog_images(id),
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_catalog_tours_country ON catalog_tours(country_id);
+
+  -- Departures: seats offered online on each date (0 = sold out). Seats already booked are
+  -- subtracted from these, as for the built-in tours.
+  CREATE TABLE IF NOT EXISTS catalog_slots (
+    tour_id TEXT    NOT NULL REFERENCES catalog_tours(id) ON DELETE CASCADE,
+    start   TEXT    NOT NULL,
+    seats   INTEGER NOT NULL CHECK (seats >= 0),
+    PRIMARY KEY (tour_id, start)
+  );
+`);
+
 // Drop expired sessions on start-up.
 db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
 

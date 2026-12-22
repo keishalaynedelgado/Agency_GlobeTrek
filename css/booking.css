@@ -476,6 +476,11 @@ html:has(dialog.modal[open]) {
 .bk-span {
   grid-column: 1 / -1;
 }
+.bk-dob {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1.2fr);
+  gap: 10px;
+}
 .bk-group {
   min-width: 0;
   border: none;

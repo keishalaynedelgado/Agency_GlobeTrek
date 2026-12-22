@@ -4,6 +4,7 @@
 // is it taken off the balance. While a payment is being confirmed, this page says so.
 // If the agency rejected the last payment, this page shows its reason and the customer pays
 // again: the first payment (booking still 'payment_pending') or the balance.
+import "./catalog.js"; // destinations added in the admin app
 import { BALANCE_DUE_DAYS, COUNTRIES, findTour, todayISO } from "./booking-data.js";
 import { currentUser } from "./session.js";
 import { dateRange, daysBetween, moneyExact, plural, shortDate } from "./format.js";

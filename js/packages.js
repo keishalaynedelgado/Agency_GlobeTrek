@@ -1,5 +1,52 @@
 // Tour Packages: live search over the package cards.
-import { findCountry, priceRange } from "./booking-data.js";
+// The built-in countries' cards are in packages.html; countries added in the admin app get
+// their cards here, once they have at least one city.
+import "./catalog.js";
+import { COUNTRIES, findCountry, priceRange, toursIn } from "./booking-data.js";
+
+const grid = document.getElementById("package-grid");
+for (const c of Object.values(COUNTRIES)) {
+  const tours = toursIn(c.id);
+  if (c.builtIn || !tours.length || document.getElementById(c.id)) continue;
+  grid.append(addedCard(c, tours));
+}
+
+/** A card like the ones in packages.html, for a country added in the admin app. */
+function addedCard(c, tours) {
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const li = el("li", "package-card");
+  li.id = c.id;
+  li.dataset.search = [c.name, ...tours.map((t) => t.city)].join(" ").toLowerCase();
+
+  const photo = el("div", "package-photo");
+  const img = el("img");
+  img.src = c.image;
+  img.alt = c.name;
+  img.loading = "lazy";
+  photo.append(img);
+  if (c.tag) photo.append(el("span", "tag tag--hot", c.tag));
+  photo.append(el("span", "tag tag--open", "Available"));
+
+  const body = el("div", "package-body");
+  body.append(el("h2", null, c.name), el("p", null, c.blurb || `City tours in ${tours.map((t) => t.city).join(", ")}.`));
+
+  const foot = el("div", "package-foot");
+  const link = el("a", "package-link", "Explore Now ");
+  link.href = `/destination.html?country=${encodeURIComponent(c.id)}`;
+  link.setAttribute("aria-label", `Explore the ${c.name} tours`);
+  const arrow = el("span", null, "→");
+  arrow.setAttribute("aria-hidden", "true");
+  link.append(arrow);
+  foot.append(el("span", "package-price"), link);
+
+  li.append(photo, body, foot);
+  return li;
+}
 
 // Keep each card's price range in step with its city tours (js/booking-data.js).
 const usd = (n) => `$${n.toLocaleString("en-US")}`;

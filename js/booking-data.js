@@ -2,7 +2,11 @@
 // Shared by the browser (js/destination.js, js/booking.js) and the server (server/api.js),
 // so prices, seats and deadlines are worked out the same way in both places.
 //
-// To change a tour, edit TOURS below:
+// Countries and tours added in the admin app (Destinations) are stored in the database and
+// added to COUNTRIES and TOURS at run time by applyCatalog(): the browser loads them from
+// /api/catalog (js/catalog.js), the servers read them from the database (server/catalog.js).
+//
+// To change a built-in tour, edit TOUR_LIST below:
 //   price    – per person, in USD
 //   dates    – "YYYY-MM-DD:seats" for each departure (seats offered online; 0 = sold out)
 //   photo    – optional city photo: put it in public/images/tours/ and set e.g. photo: "/images/tours/shanghai.jpg"
@@ -38,8 +42,10 @@ export function isISODate(value) {
 }
 
 /* ---------- countries ---------- */
+const FALLBACK_IMAGE = new URL("../assets/images/about-hero.jpg", import.meta.url).href;
+
 // Images are written as new URL("path", import.meta.url) so Vite bundles them into the build.
-export const COUNTRIES = {
+const BUILTIN_COUNTRIES = {
   china: {
     id: "china", name: "China", region: "Asia", flagLeft: true,
     image: new URL("../assets/images/china.jpg", import.meta.url).href,
@@ -71,6 +77,10 @@ export const COUNTRIES = {
     flag: new URL("../assets/flags/vietnam.svg", import.meta.url).href,
   },
 };
+
+export const COUNTRIES = Object.fromEntries(
+  Object.entries(BUILTIN_COUNTRIES).map(([id, c]) => [id, { ...c, builtIn: true }])
+);
 
 /* ---------- city tours ---------- */
 const TOUR_LIST = [
@@ -298,21 +308,60 @@ const TOUR_LIST = [
   },
 ];
 
+/** A tour as the pages use it. slotList: [{ start, seats }]. */
+function buildTour(t, slotList) {
+  return {
+    ...t,
+    days: t.nights + 1,
+    kind: "Group Tour",
+    image: t.photo || COUNTRIES[t.country]?.image || "",
+    slots: [...slotList]
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .map(({ start, seats }) => ({ id: start, start, end: addDays(start, t.nights), seats: Number(seats) })),
+  };
+}
+
 export const TOURS = Object.fromEntries(
   TOUR_LIST.map((t) => [
     t.id,
     {
-      ...t,
-      days: t.nights + 1,
-      kind: "Group Tour",
-      image: t.photo || COUNTRIES[t.country].image,
-      slots: t.dates.split(/\s+/).map((entry) => {
-        const [start, seats] = entry.split(":");
-        return { id: start, start, end: addDays(start, t.nights), seats: Number(seats) };
-      }),
+      ...buildTour(
+        t,
+        t.dates.split(/\s+/).map((entry) => {
+          const [start, seats] = entry.split(":");
+          return { start, seats };
+        })
+      ),
+      builtIn: true,
     },
   ])
 );
+
+/**
+ * Adds the countries and tours added in the admin app (from /api/catalog or server/catalog.js)
+ * to COUNTRIES and TOURS, replacing any added before. Built-in ones are never changed.
+ *   catalog: { countries: [{ id, name, region, blurb, tag, image, visible }],
+ *              tours: [{ id, country, city, price, nights, blurb, itinerary: [..], image, slots: [{ start, seats }] }] }
+ */
+export function applyCatalog(catalog) {
+  for (const id of Object.keys(COUNTRIES)) if (!COUNTRIES[id].builtIn) delete COUNTRIES[id];
+  for (const id of Object.keys(TOURS)) if (!TOURS[id].builtIn) delete TOURS[id];
+  for (const c of catalog?.countries ?? []) {
+    if (COUNTRIES[c.id]) continue;
+    COUNTRIES[c.id] = {
+      id: c.id, name: c.name, region: c.region || "Asia", blurb: c.blurb || "", tag: c.tag || "",
+      image: c.image || FALLBACK_IMAGE, flag: null, visible: c.visible !== false,
+    };
+  }
+  for (const t of catalog?.tours ?? []) {
+    if (TOURS[t.id] || !COUNTRIES[t.country]) continue;
+    const { slots, image, ...rest } = t;
+    TOURS[t.id] = buildTour({ ...rest, photo: image || null }, slots ?? []);
+  }
+}
+
+/** False for a country hidden in the admin app (still known, so its existing bookings work). */
+export const isOnSale = (country) => Boolean(country) && country.visible !== false;
 
 export const toursIn = (countryId) => Object.values(TOURS).filter((t) => t.country === countryId);
 
@@ -320,10 +369,10 @@ export const findTour = (id) => (Object.hasOwn(TOURS, id) ? TOURS[id] : null);
 export const findCountry = (id) => (Object.hasOwn(COUNTRIES, id) ? COUNTRIES[id] : null);
 export const findSlot = (tour, slotId) => tour?.slots.find((s) => s.id === slotId) || null;
 
-/** Lowest and highest price per person in a country. */
+/** Lowest and highest price per person in a country ([0, 0] when it has no tours yet). */
 export function priceRange(countryId) {
   const prices = toursIn(countryId).map((t) => t.price);
-  return [Math.min(...prices), Math.max(...prices)];
+  return prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
 }
 
 /* ---------- rules ---------- */

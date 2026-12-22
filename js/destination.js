@@ -1,4 +1,5 @@
 // Country page (destination.html?country=china): city tour cards, filters and itinerary.
+import "./catalog.js"; // destinations added in the admin app
 import { findCountry, findTour, toursIn } from "./booking-data.js";
 import { dateRange, loadAvailability, money, monthLabel, openSeats, slotInfo, startBooking } from "./booking.js";
 
@@ -28,19 +29,23 @@ if (country) {
 }
 
 /* ---------- cards ---------- */
+// Tours added in the admin app have typed names and text, so escape everything put in HTML.
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+
 function cardHTML(tour) {
   const seats = openSeats(tour);
   return `
-    <li class="package-card tour-card" id="${tour.id}" data-tour="${tour.id}">
+    <li class="package-card tour-card" id="${esc(tour.id)}" data-tour="${esc(tour.id)}">
       <div class="package-photo">
-        <img src="${tour.image}" data-fallback="${country.image}" alt="${tour.city}" loading="lazy" />
-        <span class="tag tag--hot">${country.region}</span>
+        <img src="${esc(tour.image)}" data-fallback="${esc(country.image)}" alt="${esc(tour.city)}" loading="lazy" />
+        <span class="tag tag--hot">${esc(country.region)}</span>
         <span class="tag ${seats ? "tag--open" : "tag--full"}">${seats ? "Available" : "Full"}</span>
-        <img class="package-flag${country.flagLeft ? " package-flag--left" : ""}" src="${country.flag}" alt="" />
+        ${country.flag ? `<img class="package-flag${country.flagLeft ? " package-flag--left" : ""}" src="${esc(country.flag)}" alt="" />` : ""}
       </div>
       <div class="package-body">
-        <h2>${tour.city}</h2>
-        <p>${tour.blurb}</p>
+        <h2>${esc(tour.city)}</h2>
+        <p>${esc(tour.blurb)}</p>
       </div>
       <ul class="tour-chips">
         <li>${ICON_CAL}${tour.days} Days / ${tour.nights} Nights</li>
@@ -48,12 +53,12 @@ function cardHTML(tour) {
       </ul>
       <div class="tour-slots">
         <span>Available slots: <b>${seats}</b></span>
-        <button type="button" class="tour-book" data-book="${tour.id}" ${seats ? "" : "disabled"}
-          aria-label="${seats ? `Book the ${tour.city} tour` : `${tour.city} tour is fully booked`}">${seats ? "Book Now" : "Sold Out"}</button>
+        <button type="button" class="tour-book" data-book="${esc(tour.id)}" ${seats ? "" : "disabled"}
+          aria-label="${seats ? `Book the ${esc(tour.city)} tour` : `${esc(tour.city)} tour is fully booked`}">${seats ? "Book Now" : "Sold Out"}</button>
       </div>
       <div class="tour-foot">
         <span class="tour-price">${money(tour.price * 100)} / person</span>
-        <button type="button" class="tour-itin" data-itinerary="${tour.id}" aria-label="View the ${tour.city} itinerary">
+        <button type="button" class="tour-itin" data-itinerary="${esc(tour.id)}" aria-label="View the ${esc(tour.city)} itinerary">
           View Itinerary <span aria-hidden="true">→</span>
         </button>
       </div>

@@ -1,5 +1,6 @@
 // Booking popup: choose a date → lead traveler → payment → confirmation.
 // Logged-out visitors get the "Create an account" popup first, then carry on booking.
+import "./catalog.js"; // destinations added in the admin app, before anything below runs
 import {
   BALANCE_DUE_DAYS,
   MAX_TRAVELERS,
@@ -20,6 +21,7 @@ import { wireAuthForm, wirePasswordToggles } from "./auth-forms.js";
 import {
   cardLast4,
   clearPaymentFields,
+  fieldError,
   formatCardInputs,
   paymentErrors,
   showErrors,
@@ -313,9 +315,60 @@ dlg.querySelector('[data-next="traveler"]').addEventListener("click", () => {
 });
 
 /* ---------- step 2: lead traveler ---------- */
+// Date of birth is a typed day plus month / year dropdowns, combined into the hidden "birthDate" field.
+const dob = Object.fromEntries(
+  [...travelerForm.querySelectorAll("[data-dob]")].map((el) => [el.dataset.dob, el])
+);
+const pad2 = (n) => String(n).padStart(2, "0");
+
+function fillYears() {
+  const latest = Number(today().slice(0, 4));
+  const picked = dob.year.value;
+  dob.year.length = 1; // keep the "Year" placeholder
+  for (let y = latest; y >= 1900; y--) dob.year.add(new Option(String(y), String(y)));
+  dob.year.value = picked;
+}
+
+/** Days in the chosen month (29 for February until a non-leap year is picked). */
+function daysInMonth() {
+  if (!dob.month.value) return 31;
+  const year = Number(dob.year.value) || 2000; // 2000 is a leap year
+  return new Date(Date.UTC(year, Number(dob.month.value), 0)).getUTCDate();
+}
+
+/** A message when the typed day can't exist, else "". */
+function dayError() {
+  const day = Number(dob.day.value);
+  if (!dob.day.value || (day >= 1 && day <= daysInMonth())) return "";
+  return `Enter a day from 1 to ${daysInMonth()}.`;
+}
+
+function birthDateValue() {
+  const { day, month, year } = dob;
+  if (!day.value || !month.value || !year.value) return "";
+  return `${year.value}-${month.value}-${pad2(Number(day.value))}`;
+}
+
+fillYears();
+Object.values(dob).forEach((el) => {
+  el.setAttribute("aria-describedby", "t-birthDate-error");
+  el.addEventListener(el === dob.day ? "input" : "change", () => fieldError(travelerForm, "birthDate", ""));
+});
+// Day: whole numbers only, at most 2 digits.
+dob.day.addEventListener("input", () => {
+  const digits = dob.day.value.replace(/\D/g, "").slice(0, 2);
+  if (digits !== dob.day.value) dob.day.value = digits;
+});
+
+/** The hidden birthDate field can't take focus, so send it to the first empty (or wrong) part instead. */
+function focusBirthDateIfFirst() {
+  if (travelerForm.querySelector("[aria-invalid='true']") !== travelerForm.elements.birthDate) return;
+  (dayError() ? dob.day : Object.values(dob).find((el) => !el.value) || dob.day).focus();
+}
+
 function prepareTraveler() {
   const f = travelerForm.elements;
-  f.birthDate.max = today();
+  fillYears();
   f.passportExpiry.min = addMonths(S.slot.end, PASSPORT_VALID_MONTHS);
   setText(
     "companions",
@@ -327,13 +380,18 @@ function prepareTraveler() {
 
 travelerForm.addEventListener("submit", (e) => {
   e.preventDefault();
+  travelerForm.elements.birthDate.value = birthDateValue();
   const data = Object.fromEntries(new FormData(travelerForm));
   for (const k of Object.keys(data)) data[k] = data[k].trim();
   data.passportNo = data.passportNo.toUpperCase();
   travelerForm.elements.passportNo.value = data.passportNo;
 
   const errors = validateTraveler(data, S.slot, today());
-  if (!showErrors(travelerForm, errors)) return;
+  if (dayError()) errors.birthDate = dayError();
+  if (!showErrors(travelerForm, errors)) {
+    focusBirthDateIfFirst();
+    return;
+  }
   S.traveler = data;
   go("payment");
 });
@@ -469,7 +527,7 @@ payForm.addEventListener("submit", async (e) => {
     stepError("dates", message);
   } else if (body.step === "traveler") {
     go("traveler");
-    showErrors(travelerForm, body.errors || {});
+    if (!showErrors(travelerForm, body.errors || {})) focusBirthDateIfFirst();
   } else {
     stepError("payment", message);
   }

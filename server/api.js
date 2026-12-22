@@ -3,6 +3,7 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { db, q } from "./db.js";
+import { readCatalog, refresh as refreshCatalog, sendImage } from "./catalog.js";
 import {
   DOWNPAYMENT_RATE,
   MAX_TRAVELERS,
@@ -11,6 +12,7 @@ import {
   findCountry,
   findSlot,
   findTour,
+  isOnSale,
   quote,
   todayISO,
   toursIn,
@@ -258,7 +260,7 @@ function seatsLeftFor(tour) {
 function availability(req, res) {
   const id = new URL(req.url, "http://localhost").searchParams.get("country");
   const country = findCountry(id);
-  if (!country) return send(res, 404, { error: "Unknown destination." });
+  if (!isOnSale(country)) return send(res, 404, { error: "Unknown destination." });
 
   const today = todayISO();
   const tours = {};
@@ -292,6 +294,9 @@ async function createBooking(req, res) {
   const tour = findTour(body.tourId);
   const slot = findSlot(tour, body.slotId);
   if (!tour || !slot) return send(res, 422, { error: "Choose a travel date.", step: "dates" });
+  if (!isOnSale(findCountry(tour.country))) {
+    return send(res, 409, { error: "This tour isn't available to book right now.", step: "dates" });
+  }
   if (bookingClosed(slot, today)) {
     return send(res, 409, { error: "Online booking for this date has closed. Please choose another date.", step: "dates" });
   }
@@ -584,7 +589,22 @@ function markNotificationsRead(req, res) {
   send(res, 200, { ok: true });
 }
 
+/* ---------- destinations added in the admin app ---------- */
+// GET /api/catalog → the added countries and tours shown on the site (js/catalog.js adds them
+// to the built-in ones). Hidden countries are left out.
+function catalog(req, res) {
+  const { countries, tours } = readCatalog(db);
+  const shown = countries.filter((c) => c.visible);
+  const ids = new Set(shown.map((c) => c.id));
+  send(res, 200, {
+    countries: shown,
+    tours: tours.filter((t) => ids.has(t.country) || findCountry(t.country)?.builtIn),
+  });
+}
+
 const routes = {
+  "GET /api/catalog": catalog,
+  "GET /api/catalog/image": (req, res) => sendImage(db, req, res),
   "GET /api/booking": getBooking,
   "POST /api/booking/pay-balance": payBalance,
   "GET /api/notifications": notifications,
@@ -605,6 +625,7 @@ export async function apiMiddleware(req, res, next) {
   if (!handler) return send(res, 404, { error: "Not found." });
 
   try {
+    refreshCatalog(db); // destinations may have changed in the admin app
     await handler(req, res);
   } catch (err) {
     if (err.status) return send(res, err.status, { error: err.message });
