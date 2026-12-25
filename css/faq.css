@@ -153,6 +153,29 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
+.faq-answer p + p {
+  padding-top: 12px;
+  border-top: 0;
+}
+.faq-group .faq-item + .faq-item {
+  margin-top: 10px;
+}
+
+/* loading / couldn't load */
+.faq-status {
+  padding: 28px 24px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+}
+.faq-status a {
+  color: var(--white);
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+}
+
 .faq-more {
   margin-top: 48px;
   text-align: center;

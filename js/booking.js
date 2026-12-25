@@ -188,6 +188,7 @@ function openBooking(tour, user) {
 
   travelerForm.reset();
   payForm.reset();
+  clearPassportPhoto();
   showErrors(travelerForm, {});
   showErrors(payForm, {});
   ["dates", "payment"].forEach((s) => stepError(s, ""));
@@ -378,11 +379,67 @@ function prepareTraveler() {
   );
 }
 
+/* ---------- passport photo ---------- */
+// Resized in the browser (long side at most 2000 px, JPEG) so it uploads quickly but stays readable.
+const passportBox = travelerForm.querySelector("[data-passport-photo]");
+const passportInput = travelerForm.elements.passportPhoto;
+let passportPhoto = null; // data URL, or null until one is chosen
+
+function showPassportPhoto(src) {
+  const img = passportBox.querySelector("img");
+  img.hidden = !src;
+  if (src) img.src = src;
+  else img.removeAttribute("src");
+  passportBox.classList.toggle("has-photo", Boolean(src));
+  passportBox.querySelector("[data-photo-title]").textContent = src ? "Passport photo added" : "Upload a photo of your passport";
+  passportBox.querySelector("[data-photo-choose]").textContent = src ? "Change photo" : "Choose photo";
+}
+
+function clearPassportPhoto() {
+  passportPhoto = null;
+  passportInput.value = "";
+  showPassportPhoto(null);
+}
+
+async function shrinkPhoto(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Please choose a JPEG, PNG or WebP photo.");
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("We couldn't read that photo. Please try another one.");
+  }
+  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.88);
+}
+
+passportInput.addEventListener("change", async () => {
+  const file = passportInput.files[0];
+  passportInput.value = "";
+  if (!file) return;
+  passportBox.classList.add("is-busy");
+  try {
+    passportPhoto = await shrinkPhoto(file);
+    showPassportPhoto(passportPhoto);
+    fieldError(travelerForm, "passportPhoto", "");
+  } catch (err) {
+    fieldError(travelerForm, "passportPhoto", err.message);
+  } finally {
+    passportBox.classList.remove("is-busy");
+  }
+});
+
 travelerForm.addEventListener("submit", (e) => {
   e.preventDefault();
   travelerForm.elements.birthDate.value = birthDateValue();
-  const data = Object.fromEntries(new FormData(travelerForm));
+  // Text fields only: the photo is added below, already resized.
+  const data = Object.fromEntries([...new FormData(travelerForm)].filter(([, v]) => typeof v === "string"));
   for (const k of Object.keys(data)) data[k] = data[k].trim();
+  data.passportPhoto = passportPhoto ?? "";
   data.passportNo = data.passportNo.toUpperCase();
   travelerForm.elements.passportNo.value = data.passportNo;
 

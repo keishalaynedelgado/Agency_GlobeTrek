@@ -536,6 +536,123 @@ html:has(dialog.modal[open]) {
   padding-left: 2px;
 }
 
+/* passport photo upload */
+.bk-passport {
+  margin-top: 14px;
+}
+.bk-photo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1.5px dashed #b9d2e6;
+  border-radius: 12px;
+  background: #f4f9fd;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.bk-photo:hover,
+.bk-photo:focus-within {
+  border-color: var(--blue);
+}
+.bk-photo.has-photo {
+  border-style: solid;
+  border-color: #d3e2ee;
+  background: var(--white);
+}
+.bk-photo.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+.bk-field.has-error .bk-photo {
+  border-color: #d64545;
+  background: #fff7f7;
+}
+.bk-photo-thumb {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 126px;
+  aspect-ratio: 7 / 5; /* a passport page's shape */
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--white);
+  color: #7fa5c4;
+  box-shadow: inset 0 0 0 1px #dbe8f3;
+}
+.bk-photo-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #eef3f7;
+}
+.bk-photo-thumb img[hidden] {
+  display: none;
+}
+.bk-photo.has-photo .bk-photo-icon {
+  visibility: hidden;
+}
+.bk-photo-body {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  min-width: 0;
+}
+.bk-photo-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.bk-photo-hint,
+.bk-photo-privacy {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.bk-field label.bk-photo-btn {
+  position: relative; /* keeps the hidden file input inside the button */
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 7px 16px;
+  border: 1.5px solid #c2d8ea;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--white);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.bk-field label.bk-photo-btn:hover {
+  border-color: var(--navy);
+}
+.bk-photo-btn:focus-within {
+  outline: 3px solid rgba(43, 143, 201, 0.4);
+  outline-offset: 2px;
+}
+/* the real file input: hidden, but still focusable and clickable through its label */
+.bk-field .bk-photo-btn input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+@media (max-width: 480px) {
+  .bk-photo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bk-photo-thumb {
+    width: 100%;
+  }
+}
+
 /* ---------- Step 3: payment ---------- */
 .bk-summary {
   display: flex;

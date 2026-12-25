@@ -6,11 +6,8 @@
 // added to COUNTRIES and TOURS at run time by applyCatalog(): the browser loads them from
 // /api/catalog (js/catalog.js), the servers read them from the database (server/catalog.js).
 //
-// To change a built-in tour, edit TOUR_LIST below:
-//   price    – per person, in USD
-//   dates    – "YYYY-MM-DD:seats" for each departure (seats offered online; 0 = sold out)
-//   photo    – optional city photo: put it in public/images/tours/ and set e.g. photo: "/images/tours/shanghai.jpg"
-//              (without one, the card uses the country photo)
+// Every package on sale is added there. The only ones written here are retired tours that
+// existing bookings still refer to (see RETIRED_COUNTRIES below).
 
 export const DOWNPAYMENT_RATE = 0.5; // 50% downpayment
 export const BALANCE_DUE_DAYS = 30; // remaining balance is due this many days before departure
@@ -44,51 +41,28 @@ export function isISODate(value) {
 /* ---------- countries ---------- */
 const FALLBACK_IMAGE = new URL("../assets/images/about-hero.jpg", import.meta.url).href;
 
-// Images are written as new URL("path", import.meta.url) so Vite bundles them into the build.
-const BUILTIN_COUNTRIES = {
-  china: {
-    id: "china", name: "China", region: "Asia", flagLeft: true,
-    image: new URL("../assets/images/china.jpg", import.meta.url).href,
-    flag: new URL("../assets/flags/china.svg", import.meta.url).href,
-  },
-  malaysia: {
-    id: "malaysia", name: "Malaysia", region: "Asia", flagLeft: true,
-    image: new URL("../assets/images/malaysia.jpg", import.meta.url).href,
-    flag: new URL("../assets/flags/malaysia.svg", import.meta.url).href,
-  },
-  korea: {
-    id: "korea", name: "Korea", region: "Asia",
-    image: new URL("../assets/images/korea.jpg", import.meta.url).href,
-    flag: new URL("../assets/flags/korea.svg", import.meta.url).href,
-  },
-  japan: {
-    id: "japan", name: "Japan", region: "Asia",
-    image: new URL("../assets/images/japan.jpg", import.meta.url).href,
-    flag: new URL("../assets/flags/japan.svg", import.meta.url).href,
-  },
-  singapore: {
-    id: "singapore", name: "Singapore", region: "Asia", flagLeft: true,
-    image: new URL("../assets/images/singapore.jpg", import.meta.url).href,
-    flag: new URL("../assets/flags/singapore.svg", import.meta.url).href,
-  },
-  vietnam: {
-    id: "vietnam", name: "Vietnam", region: "Asia",
-    image: new URL("../assets/images/vietnam.jpg", import.meta.url).href,
-    flag: new URL("../assets/flags/vietnam.svg", import.meta.url).href,
-  },
+// Every country and tour on sale is added in the admin app (Destinations), so COUNTRIES and
+// TOURS start with only the retired ones below and applyCatalog() fills in the rest.
+//
+// Retired: tours that were once written into this file and taken off sale, kept only because
+// bookings were made on them (they still show their trip, dates and balance). They're never
+// listed or bookable, and their ids stay reserved. Only the departure dates that were booked
+// are kept. Images are written as new URL("path", import.meta.url) so Vite bundles them.
+const RETIRED_COUNTRIES = {
+  china: { id: "china", name: "China", region: "Asia", image: new URL("../assets/images/china.jpg", import.meta.url).href },
+  vietnam: { id: "vietnam", name: "Vietnam", region: "Asia", image: new URL("../assets/images/vietnam.jpg", import.meta.url).href },
 };
 
 export const COUNTRIES = Object.fromEntries(
-  Object.entries(BUILTIN_COUNTRIES).map(([id, c]) => [id, { ...c, builtIn: true }])
+  Object.entries(RETIRED_COUNTRIES).map(([id, c]) => [id, { ...c, blurb: "", tag: "", flag: null, visible: false, retired: true }])
 );
 
 /* ---------- city tours ---------- */
-const TOUR_LIST = [
-  // China
+const RETIRED_TOURS = [
   {
     id: "shanghai", country: "china", city: "Shanghai", price: 1000, nights: 4,
     blurb: "A striking contrast between a futuristic high-rise skyline and historic colonial architecture.",
-    dates: "2026-12-28:4 2027-01-14:12 2027-02-04:0 2027-03-04:9 2027-04-08:14",
+    slots: [{ start: "2027-04-08", seats: 0 }], // booking GT-HEJYK9
     itinerary: [
       "Arrive in Shanghai, hotel check-in and an evening walk along the Bund.",
       "Yu Garden, the Old City bazaar and the French Concession.",
@@ -98,211 +72,14 @@ const TOUR_LIST = [
     ],
   },
   {
-    id: "beijing", country: "china", city: "Beijing", price: 1350, nights: 4,
-    blurb: "The capital of China: imperial palaces, ancient hutongs and the Great Wall.",
-    dates: "2027-01-21:0 2027-03-11:0 2027-04-15:0",
-    itinerary: [
-      "Arrive in Beijing and settle in, with a welcome dinner of Peking duck.",
-      "Tiananmen Square and the Forbidden City.",
-      "Full day at the Mutianyu section of the Great Wall.",
-      "Temple of Heaven, then a rickshaw ride through the hutongs.",
-      "Summer Palace in the morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "chongqing", country: "china", city: "Chongqing", price: 1100, nights: 4,
-    blurb: "Dizzying multi-level architecture, light rail trains rushing through buildings, fiery hotpot and neon-lit nights along the Yangtze.",
-    dates: "2027-01-07:10 2027-02-18:6 2027-03-18:2 2027-04-22:14",
-    itinerary: [
-      "Arrive in Chongqing and see the lights of Hongyadong at night.",
-      "Liziba station, where the monorail runs through a building, and the Yangtze River cable car.",
-      "Day trip to the Wulong Karst and its natural stone bridges.",
-      "Ciqikou ancient town and a Chongqing hotpot dinner.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-
-  // Malaysia
-  {
-    id: "kuala-lumpur", country: "malaysia", city: "Kuala Lumpur", price: 1500, nights: 3,
-    blurb: "The Petronas Twin Towers, the colourful Batu Caves and street food in every corner.",
-    dates: "2026-12-26:3 2027-01-21:12 2027-02-18:0 2027-03-11:8 2027-04-22:14",
-    itinerary: [
-      "Arrive in Kuala Lumpur and visit the Petronas Twin Towers skybridge.",
-      "The Batu Caves, then Merdeka Square and Central Market.",
-      "Day trip to the historic city of Malacca.",
-      "Free morning at Bukit Bintang, then airport transfer.",
-    ],
-  },
-  {
-    id: "langkawi", country: "malaysia", city: "Langkawi", price: 1650, nights: 3,
-    blurb: "Island beaches, the Sky Bridge above the rainforest and mangrove boat tours.",
-    dates: "2027-01-28:10 2027-03-04:6 2027-04-01:10",
-    itinerary: [
-      "Fly to Langkawi and relax on Cenang Beach at sunset.",
-      "Langkawi Cable Car and the Sky Bridge.",
-      "Mangrove boat tour and island hopping.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "penang", country: "malaysia", city: "Penang", price: 1550, nights: 3,
-    blurb: "George Town's street art, heritage shophouses and the best hawker food in Malaysia.",
-    dates: "2027-02-04:12 2027-03-18:4 2027-05-06:12",
-    itinerary: [
-      "Arrive in Penang and walk George Town's street art trail.",
-      "Kek Lok Si Temple and the funicular up Penang Hill.",
-      "Clan jetties, Peranakan Mansion and a hawker food tour.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-
-  // Korea
-  {
-    id: "seoul", country: "korea", city: "Seoul", price: 1200, nights: 4,
-    blurb: "Royal palaces, cherry blossom season and the buzzing streets of Myeongdong.",
-    dates: "2027-01-07:12 2027-02-11:6 2027-03-25:0 2027-04-01:3 2027-05-06:14",
-    itinerary: [
-      "Arrive in Seoul and explore Myeongdong's street food.",
-      "Gyeongbokgung Palace in hanbok, then Bukchon Hanok Village.",
-      "Day trip to Nami Island.",
-      "N Seoul Tower, Insadong and a K-pop dance class.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "busan", country: "korea", city: "Busan", price: 1100, nights: 4,
-    blurb: "Beaches, seaside temples and the rainbow houses of Gamcheon Culture Village.",
-    dates: "2027-01-14:10 2027-03-11:8 2027-04-15:10",
-    itinerary: [
-      "Arrive in Busan and stroll Haeundae Beach.",
-      "Haedong Yonggungsa, the temple by the sea.",
-      "Gamcheon Culture Village and Jagalchi Fish Market.",
-      "Sky Capsule ride along the coast and Gwangalli Bridge at night.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "jeju", country: "korea", city: "Jeju Island", price: 1300, nights: 3,
-    blurb: "Volcanic peaks, waterfalls and tangerine farms on Korea's island escape.",
-    dates: "2027-02-25:8 2027-04-08:4 2027-05-20:12",
-    itinerary: [
-      "Fly to Jeju and watch the sunset at Hyeopjae Beach.",
-      "Sunrise hike up Seongsan Ilchulbong and a visit to the haenyeo divers.",
-      "Cheonjiyeon Waterfall and tangerine picking.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-
-  // Japan
-  {
-    id: "tokyo", country: "japan", city: "Tokyo", price: 1800, nights: 5,
-    blurb: "Neon nights in Shinjuku, Shibuya Crossing and a day trip to see Mt. Fuji.",
-    dates: "2027-01-10:10 2027-02-14:8 2027-03-28:0 2027-04-11:4 2027-05-09:12",
-    itinerary: [
-      "Arrive in Tokyo and see Shinjuku at night.",
-      "Senso-ji Temple in Asakusa and Tokyo Skytree.",
-      "Day trip to Mt. Fuji and Lake Kawaguchi.",
-      "Meiji Shrine, Harajuku and Shibuya Crossing.",
-      "teamLab Planets and Odaiba.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "kyoto-osaka", country: "japan", city: "Kyoto & Osaka", price: 1700, nights: 5,
-    blurb: "Thousands of torii gates, bamboo forests and Osaka's street food.",
-    dates: "2027-01-24:12 2027-03-21:6 2027-04-04:2 2027-05-23:12",
-    itinerary: [
-      "Arrive in Osaka and eat your way through Dotonbori.",
-      "Osaka Castle, then the train to Kyoto.",
-      "Fushimi Inari's torii gates and Kiyomizu-dera.",
-      "Arashiyama Bamboo Grove and the Golden Pavilion.",
-      "Day trip to Nara's deer park and Todai-ji.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "hokkaido", country: "japan", city: "Hokkaido", price: 2000, nights: 5,
-    blurb: "Snow festivals, hot springs and fresh seafood in Japan's far north.",
-    dates: "2027-01-31:8 2027-02-07:0 2027-06-20:12",
-    itinerary: [
-      "Arrive in Sapporo and visit Odori Park.",
-      "Otaru Canal and its glassworks.",
-      "Noboribetsu Hell Valley and an onsen stay.",
-      "Lake Toya and Mt. Usu.",
-      "Sapporo Beer Museum and Nijo Market.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-
-  // Singapore
-  {
-    id: "marina-bay", country: "singapore", city: "Marina Bay", price: 1200, nights: 3,
-    blurb: "The Merlion, Marina Bay Sands and the Supertrees of Gardens by the Bay.",
-    dates: "2026-12-30:2 2027-01-16:12 2027-02-20:9 2027-04-17:11",
-    itinerary: [
-      "Arrive in Singapore and see the Spectra light show at Marina Bay.",
-      "Gardens by the Bay, Cloud Forest and the Supertree Grove.",
-      "Merlion Park, a river cruise and Clarke Quay at night.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "sentosa", country: "singapore", city: "Sentosa Island", price: 1400, nights: 3,
-    blurb: "Family fun on Sentosa: theme parks, an aquarium and island beaches.",
-    dates: "2027-01-23:10 2027-03-20:0 2027-05-15:14",
-    itinerary: [
-      "Arrive and take the cable car to Sentosa.",
-      "Full day at Universal Studios Singapore.",
-      "S.E.A. Aquarium and Siloso Beach.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "heritage-singapore", country: "singapore", city: "Chinatown & Little India", price: 1300, nights: 3,
-    blurb: "Temples, hawker centres and heritage streets in Singapore's oldest districts.",
-    dates: "2027-02-13:8 2027-04-03:10",
-    itinerary: [
-      "Arrive and dine at Lau Pa Sat hawker centre.",
-      "Chinatown Heritage Centre and the Buddha Tooth Relic Temple.",
-      "Little India, Kampong Glam and the Sultan Mosque.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-
-  // Vietnam
-  {
-    id: "hanoi-halong", country: "vietnam", city: "Hanoi & Ha Long Bay", price: 950, nights: 4,
-    blurb: "Hanoi's Old Quarter and an overnight cruise among Ha Long Bay's limestone islands.",
-    dates: "2027-01-09:14 2027-02-06:0 2027-03-06:10 2027-04-24:12",
-    itinerary: [
-      "Arrive in Hanoi and walk the Old Quarter.",
-      "Hoan Kiem Lake, the Temple of Literature and a water puppet show.",
-      "Board an overnight cruise in Ha Long Bay.",
-      "Kayaking and caves in the bay, then back to Hanoi.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
     id: "danang-hoian", country: "vietnam", city: "Da Nang & Hoi An", price: 900, nights: 4,
     blurb: "Cross the Golden Bridge held up by giant hands and stroll lantern-lit Hoi An.",
-    dates: "2027-01-23:12 2027-03-27:6 2027-05-22:14",
+    slots: [{ start: "2027-01-23", seats: 0 }], // booking GT-3364WL
     itinerary: [
       "Arrive in Da Nang and relax on My Khe Beach.",
       "Ba Na Hills and the Golden Bridge.",
       "Marble Mountains, then Hoi An Ancient Town by lantern light.",
       "Cooking class and a basket boat ride in Hoi An.",
-      "Free morning, then airport transfer.",
-    ],
-  },
-  {
-    id: "ho-chi-minh", country: "vietnam", city: "Ho Chi Minh City", price: 800, nights: 3,
-    blurb: "Saigon's buzzing streets, the Cu Chi Tunnels and the Mekong Delta.",
-    dates: "2027-02-20:10 2027-04-10:8",
-    itinerary: [
-      "Arrive in Ho Chi Minh City and visit Ben Thanh Market.",
-      "Cu Chi Tunnels and the War Remnants Museum.",
-      "Day trip to the Mekong Delta by boat.",
       "Free morning, then airport transfer.",
     ],
   },
@@ -322,30 +99,18 @@ function buildTour(t, slotList) {
 }
 
 export const TOURS = Object.fromEntries(
-  TOUR_LIST.map((t) => [
-    t.id,
-    {
-      ...buildTour(
-        t,
-        t.dates.split(/\s+/).map((entry) => {
-          const [start, seats] = entry.split(":");
-          return { start, seats };
-        })
-      ),
-      builtIn: true,
-    },
-  ])
+  RETIRED_TOURS.map(({ slots, ...t }) => [t.id, { ...buildTour(t, slots), retired: true }])
 );
 
 /**
  * Adds the countries and tours added in the admin app (from /api/catalog or server/catalog.js)
- * to COUNTRIES and TOURS, replacing any added before. Built-in ones are never changed.
+ * to COUNTRIES and TOURS, replacing any added before. Retired ones are never changed.
  *   catalog: { countries: [{ id, name, region, blurb, tag, image, visible }],
  *              tours: [{ id, country, city, price, nights, blurb, itinerary: [..], image, slots: [{ start, seats }] }] }
  */
 export function applyCatalog(catalog) {
-  for (const id of Object.keys(COUNTRIES)) if (!COUNTRIES[id].builtIn) delete COUNTRIES[id];
-  for (const id of Object.keys(TOURS)) if (!TOURS[id].builtIn) delete TOURS[id];
+  for (const id of Object.keys(COUNTRIES)) if (!COUNTRIES[id].retired) delete COUNTRIES[id];
+  for (const id of Object.keys(TOURS)) if (!TOURS[id].retired) delete TOURS[id];
   for (const c of catalog?.countries ?? []) {
     if (COUNTRIES[c.id]) continue;
     COUNTRIES[c.id] = {
@@ -360,8 +125,11 @@ export function applyCatalog(catalog) {
   }
 }
 
-/** False for a country hidden in the admin app (still known, so its existing bookings work). */
-export const isOnSale = (country) => Boolean(country) && country.visible !== false;
+/** False for a country hidden in the admin app, or retired (still known, so its existing bookings work). */
+export const isOnSale = (country) => Boolean(country) && country.visible !== false && !country.retired;
+
+/** Countries that can be listed: everything except the retired ones (hidden ones included). */
+export const listedCountries = () => Object.values(COUNTRIES).filter((c) => !c.retired);
 
 export const toursIn = (countryId) => Object.values(TOURS).filter((t) => t.country === countryId);
 
@@ -431,6 +199,11 @@ export function validateTraveler(t, slot, today) {
     if (passportExpiry < needed) {
       errors.passportExpiry = `Your passport must be valid for at least ${PASSPORT_VALID_MONTHS} months after your trip ends.`;
     }
+  }
+
+  // A photo of the passport's photo page, as a data URL (resized in the browser; the server checks the file).
+  if (typeof t.passportPhoto !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(t.passportPhoto)) {
+    errors.passportPhoto = "Upload a photo of your passport's photo page.";
   }
 
   return errors;

@@ -135,13 +135,13 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function readJson(req) {
+function readJson(req, maxBytes = 10_000) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on("data", (c) => {
       size += c.length;
-      if (size > 10_000) {
+      if (size > maxBytes) {
         reject(Object.assign(new Error("Body too large"), { status: 413 }));
         req.destroy();
       } else chunks.push(c);
@@ -285,11 +285,28 @@ const newReference = () =>
 // card details never reach this server (only the last 4 digits for the receipt).
 // The payment is saved as a pending payment record: it's taken off the balance (paid_cents)
 // once an admin accepts it in the admin app. Until then the booking is 'payment_pending'.
+// The passport photo sent with a booking: a JPEG, PNG or WebP data URL. The file's first bytes
+// must match its type. Returns { mime, bytes } or { error }.
+const MAX_PASSPORT_BYTES = 4 * 1024 * 1024;
+const IMAGE_SIGNATURES = {
+  "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  "image/png": (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  "image/webp": (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
+};
+function readPassportPhoto(value) {
+  const m = typeof value === "string" && /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!m) return { error: "Upload a photo of your passport's photo page (JPEG, PNG or WebP)." };
+  const bytes = Buffer.from(m[2], "base64");
+  if (bytes.length > MAX_PASSPORT_BYTES) return { error: "The passport photo is too large (max 4 MB)." };
+  if (!IMAGE_SIGNATURES[m[1]](bytes)) return { error: "That file isn't a readable photo. Please upload a JPEG, PNG or WebP photo." };
+  return { mime: m[1], bytes };
+}
+
 async function createBooking(req, res) {
   const user = currentUser(req);
   if (!user) return send(res, 401, { error: "Please log in to book a package." });
 
-  const body = await readJson(req);
+  const body = await readJson(req, 6_000_000); // includes the passport photo
   const today = todayISO();
   const tour = findTour(body.tourId);
   const slot = findSlot(tour, body.slotId);
@@ -310,6 +327,10 @@ async function createBooking(req, res) {
   const errors = validateTraveler(t, slot, today);
   if (Object.keys(errors).length) {
     return send(res, 422, { error: "Please check the traveler details.", errors, step: "traveler" });
+  }
+  const passportPhoto = readPassportPhoto(t.passportPhoto);
+  if (passportPhoto.error) {
+    return send(res, 422, { error: "Please check the traveler details.", errors: { passportPhoto: passportPhoto.error }, step: "traveler" });
   }
 
   const p = body.payment && typeof body.payment === "object" ? body.payment : {};
@@ -362,6 +383,7 @@ async function createBooking(req, res) {
         throw err;
       }
     }
+    q.insertPassportPhoto.run(reference, passportPhoto.mime, passportPhoto.bytes);
     q.insertPayment.run(reference, user.id, option === "full" ? "full" : "downpayment", dueNowCents, method, last4);
     q.insertMessage.run(
       user.id, "system", "GlobeTrek Booking",
@@ -592,18 +614,33 @@ function markNotificationsRead(req, res) {
 /* ---------- destinations added in the admin app ---------- */
 // GET /api/catalog → the added countries and tours shown on the site (js/catalog.js adds them
 // to the built-in ones). Hidden countries are left out.
+// GET /api/faq → the FAQ page: topics in order, each with its shown questions. Topics
+// without any shown question are left out.
+function faq(req, res) {
+  const items = new Map();
+  for (const i of q.faqItems.all()) {
+    if (!items.has(i.topic_id)) items.set(i.topic_id, []);
+    items.get(i.topic_id).push({ id: i.id, question: i.question, answer: i.answer });
+  }
+  const topics = q.faqTopics.all()
+    .map((t) => ({ id: t.id, name: t.name, items: items.get(t.id) ?? [] }))
+    .filter((t) => t.items.length);
+  send(res, 200, { topics });
+}
+
 function catalog(req, res) {
   const { countries, tours } = readCatalog(db);
   const shown = countries.filter((c) => c.visible);
   const ids = new Set(shown.map((c) => c.id));
   send(res, 200, {
     countries: shown,
-    tours: tours.filter((t) => ids.has(t.country) || findCountry(t.country)?.builtIn),
+    tours: tours.filter((t) => ids.has(t.country)),
   });
 }
 
 const routes = {
   "GET /api/catalog": catalog,
+  "GET /api/faq": faq,
   "GET /api/catalog/image": (req, res) => sendImage(db, req, res),
   "GET /api/booking": getBooking,
   "POST /api/booking/pay-balance": payBalance,

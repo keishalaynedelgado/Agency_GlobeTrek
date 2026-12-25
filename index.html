@@ -49,29 +49,17 @@
         <a href="/packages.html" class="packages-btn">Packages</a>
       </div>
 
-      <!-- Upcoming trips -->
-      <div class="upcoming">
+      <!-- Upcoming trips: the countries with the soonest departures, from the admin app's Destinations (js/home.js) -->
+      <div class="upcoming" id="upcoming">
         <h2 class="upcoming-title">Upcoming Trips:</h2>
-        <div class="trip-list">
-          <a href="/packages.html#china" class="trip-card trip-china">
-            <img src="/assets/images/china.jpg" alt="" onerror="this.remove()" />
-            <span>China</span>
-          </a>
-          <a href="/packages.html#malaysia" class="trip-card trip-malaysia">
-            <img src="/assets/images/malaysia.jpg" alt="" onerror="this.remove()" />
-            <span>Malaysia</span>
-          </a>
-          <a href="/packages.html#singapore" class="trip-card trip-singapore">
-            <img src="/assets/images/singapore.jpg" alt="" onerror="this.remove()" />
-            <span>Singapore</span>
-          </a>
-        </div>
+        <div class="trip-list" id="trip-list"></div>
       </div>
 
       <!-- Floating island (breaks out of the card on the right) -->
       <img class="island" src="/assets/images/island.png" alt="" onerror="this.remove()" />
     </section>
   </main>
+  <script type="module" src="/js/home.js"></script>
   <script type="module" src="/js/session.js"></script>
   <script type="module" src="/js/notifications.js"></script>
 </body>

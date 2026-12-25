@@ -224,10 +224,80 @@ db.exec(`
   );
 `);
 
+// A photo of the lead traveler's passport (the page with their photo and details), uploaded
+// when booking. Only admins see it, on the admin app's Payments page; the booking site never
+// serves it. Bookings made before photos were asked for have none.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS passport_photos (
+    booking_reference TEXT    PRIMARY KEY REFERENCES bookings(reference) ON DELETE CASCADE,
+    mime              TEXT    NOT NULL CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp')),
+    data              BLOB    NOT NULL,
+    created_at        TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+// FAQ (faq.html), edited on the admin app's FAQ page. Topics are the headings; their ids are
+// the page anchors (faq.html#payment). The first time, it's filled with the questions that
+// used to be written into faq.html.
+const hadFaq = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'faq_topics'").get());
+db.exec("BEGIN");
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS faq_topics (
+      id         TEXT    PRIMARY KEY,             -- the anchor: faq.html#<id>
+      name       TEXT    NOT NULL,
+      position   INTEGER NOT NULL DEFAULT 0,      -- order on the page
+      created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS faq_items (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      topic_id   TEXT    NOT NULL REFERENCES faq_topics(id),
+      question   TEXT    NOT NULL,
+      answer     TEXT    NOT NULL,                -- plain text; a blank line starts a new paragraph
+      position   INTEGER NOT NULL DEFAULT 0,      -- order within the topic
+      visible    INTEGER NOT NULL DEFAULT 1,      -- 0 = hidden from faq.html for now
+      created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_faq_items_topic ON faq_items(topic_id, position);
+  `);
+  if (!hadFaq) {
+    const topic = db.prepare("INSERT INTO faq_topics (id, name, position) VALUES (?, ?, ?)");
+    const item = db.prepare("INSERT INTO faq_items (topic_id, question, answer, position) VALUES (?, ?, ?, 0)");
+    const seed = [
+      ["booking", "Booking", "How do I book a travel package?",
+        "Choose a package you like, then reach us by email, phone or at our office in Cagayan De Oro City. We'll confirm availability, go through the details with you and reserve your slot once the downpayment is settled."],
+      ["payment", "Payment", "How much is the downpayment?",
+        "The downpayment depends on the package and your travel dates. Your travel agent will give you the exact amount, the accepted payment options and the schedule for the remaining balance when you book."],
+      ["requirements", "Requirements", "What information do I need to provide?",
+        "We'll need each traveller's full name as it appears on their passport, passport details, contact information and preferred travel dates. Some destinations need a visa or extra documents, and we'll tell you exactly what your trip requires."],
+      ["cancellation", "Cancellation & Changes", "Can I cancel or change my booking?",
+        "Contact us as early as possible. What can be changed or refunded, and any fees involved, depend on the package and on airline and hotel policies. We'll explain your options before you confirm anything."],
+      ["package-details", "Package Details", "What is included in the travel package?",
+        "Inclusions vary per package and are listed with each one. Packages can cover flights, hotel stays, tours and transfers. If anything is unclear, just ask and we'll walk you through it."],
+      ["confirmation", "Confirmation", "How will I receive my booking confirmation?",
+        "Once your booking is processed, we'll send your confirmation and travel documents by email. You can also contact us any time to check on your booking."],
+    ];
+    seed.forEach(([id, name, question, answer], i) => {
+      topic.run(id, name, i);
+      item.run(id, question, answer);
+    });
+  }
+  db.exec("COMMIT");
+} catch (err) {
+  db.exec("ROLLBACK");
+  throw err;
+}
+
 // Drop expired sessions on start-up.
 db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
 
 export const q = {
+  insertPassportPhoto: db.prepare("INSERT INTO passport_photos (booking_reference, mime, data) VALUES (?, ?, ?)"),
+
+  faqTopics: db.prepare("SELECT id, name FROM faq_topics ORDER BY position, name"),
+  faqItems: db.prepare("SELECT id, topic_id, question, answer FROM faq_items WHERE visible = 1 ORDER BY position, id"),
+
   userByEmail: db.prepare("SELECT * FROM users WHERE email = ?"),
   insertUser: db.prepare(`
     INSERT INTO users (first_name, last_name, email, password_hash, terms_accepted_at)

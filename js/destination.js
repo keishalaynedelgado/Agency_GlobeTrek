@@ -1,10 +1,12 @@
 // Country page (destination.html?country=china): city tour cards, filters and itinerary.
 import "./catalog.js"; // destinations added in the admin app
-import { findCountry, findTour, toursIn } from "./booking-data.js";
+import { findCountry, findTour, isOnSale, toursIn } from "./booking-data.js";
 import { dateRange, loadAvailability, money, monthLabel, openSeats, slotInfo, startBooking } from "./booking.js";
 
 const params = new URLSearchParams(location.search);
-const country = findCountry(params.get("country"));
+// Hidden and retired countries aren't on sale: back to Tour Packages.
+const found = findCountry(params.get("country"));
+const country = isOnSale(found) ? found : null;
 if (!country) location.replace("/packages.html");
 
 const tours = country ? toursIn(country.id) : [];

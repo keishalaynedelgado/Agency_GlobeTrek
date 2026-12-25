@@ -1,8 +1,8 @@
 # GlobeTrek Booking
 
-A travel agency website for group city tours in Asia (China, Malaysia, Korea, Japan, Singapore and Vietnam). Customers browse packages, create an account and book a tour. They can pay in full or pay a 50% downpayment now and the balance later. A notification bell shows balance reminders and messages from the agency.
+A travel agency website for group city tours. Customers browse packages, create an account and book a tour. They can pay in full or pay a 50% downpayment now and the balance later. A notification bell shows balance reminders and messages from the agency.
 
-The six built-in countries are in `js/booking-data.js`. Admins can add more countries and cities, with photos, prices, nights and departure dates, on the **Destinations** page of the admin app (`../Travel_agency_admin`). See [Destinations added by admins](#destinations-added-by-admins).
+Every tour package is added on the **Destinations** page of the admin app (`../Travel_agency_admin`): countries and cities, with photos, prices, nights and departure dates. See [Destinations added by admins](#destinations-added-by-admins).
 
 ### Payment review
 
@@ -53,15 +53,19 @@ This opens the site in your browser with the API running alongside it. Accounts 
 index.html, packages.html, destination.html, ...   Pages (one HTML file each)
 css/        Styles. base.css is shared; the rest are per page.
 js/         Browser scripts, one per page plus shared modules:
-  booking-data.js   Built-in countries and tours, booking rules, and applyCatalog() for added ones (used by browser AND server)
+  booking-data.js   Booking rules, retired tours, and applyCatalog() for the added ones (used by browser AND server)
   catalog.js        Loads the destinations added by admins before a page runs
+  home.js           Home page: Upcoming Trips cards
+  packages.js       Tour Packages: country cards and search
+  faq.js            FAQ page: draws the questions from /api/faq
+  footer-faq.js     Footer FAQ links: one per topic from /api/faq (About, Contacts, Packages, Destination)
   booking.js        Booking popup: dates → traveler → payment → confirmation
   pay.js            Balance payment page (pay.html?ref=GT-XXXXXX)
   notifications.js  Notification bell on every page
   session.js        Logged-in user, header "Hi, Name / Log Out"
 assets/     Images and flags (bundled by Vite)
 server/
-  api.js            All /api routes (accounts, bookings, payments, notifications, catalog)
+  api.js            All /api routes (accounts, bookings, payments, notifications, catalog, FAQ)
   catalog.js        Reads added destinations from the database; serves their photos
   db.js             SQLite tables and queries (including payment records)
   index.js          Production web server
@@ -70,21 +74,11 @@ server/
 
 The country pages are a single template, `destination.html?country=china`. You can link to one tour with `&tour=shanghai`.
 
-## Editing tours, prices and dates
+## Tours, prices and booking rules
 
-This section is about the built-in tours. To add a country or city without editing code, use the admin app (see [Destinations added by admins](#destinations-added-by-admins)).
+Tours, prices, nights, dates and seats are all set on the admin app's **Destinations** page (see [Destinations added by admins](#destinations-added-by-admins)).
 
-The built-in tour data lives in **`js/booking-data.js`**. The browser and the server both read it, so prices, seat counts and deadlines always match.
-
-Each tour in `TOUR_LIST` has:
-
-- `price`: per person, in USD
-- `nights`: the trip is `nights + 1` days long
-- `dates`: one `"YYYY-MM-DD:seats"` entry per departure, separated by spaces. `seats` is how many places are sold online, and `0` means sold out. Seats already booked are subtracted automatically.
-- `itinerary`: one line per day
-- `photo` (optional): create a `public/images/tours/` folder, put the photo there, and set for example `photo: "/images/tours/shanghai.jpg"`. Without a photo, the card uses the country photo.
-
-The booking rules are at the top of the same file:
+The booking rules are at the top of **`js/booking-data.js`**. The browser and the server both read it, so deadlines and amounts always match:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -94,7 +88,7 @@ The booking rules are at the top of the same file:
 | `PASSPORT_VALID_MONTHS` | `6` | The passport must be valid this long after the trip ends. |
 | `MAX_TRAVELERS` | `10` | Largest group per online booking. |
 
-**Adding a new country** also takes the country itself in `COUNTRIES` (with a photo in `assets/images/` and a flag in `assets/flags/`), plus its card on `packages.html`.
+**Retired tours.** The same file keeps `RETIRED_COUNTRIES` and `RETIRED_TOURS`: Shanghai (China) and Da Nang & Hoi An (Vietnam), with only their booked dates. They used to be built into this site and were taken off sale when all packages moved to the admin app. Bookings GT-HEJYK9 and GT-3364WL were made on them, so they're kept so those bookings still show their trip and can be paid. They're never listed or bookable, and their ids (`china`, `vietnam`, `shanghai`, `danang-hoian`) stay reserved, so a China added in the admin app gets the id `china-2`. Once those trips are over, they can be removed.
 
 Dates are worked out in UTC.
 
@@ -102,11 +96,25 @@ Dates are worked out in UTC.
 
 Countries and cities added on the admin app's **Destinations** page are stored in this site's database (`catalog_countries`, `catalog_tours`, `catalog_slots`, and photos in `catalog_images`). The server creates these tables when it starts.
 
-- `GET /api/catalog` returns the visible added countries and their cities, and cities added to built-in countries. `js/catalog.js` loads it before `packages.html`, `destination.html` and `pay.html` run, and `applyCatalog()` adds them to `COUNTRIES` and `TOURS`. The pages then treat them like built-in ones.
+- `GET /api/catalog` returns the visible countries and their cities. `js/catalog.js` loads it before the home page, `packages.html`, `destination.html` and `pay.html` run, and `applyCatalog()` adds them to `COUNTRIES` and `TOURS`.
+- Tour Packages (`js/packages.js`) shows a card for each visible country with at least one city. The home page's **Upcoming Trips** (`js/home.js`) shows up to three of them, the ones with the soonest departures still open for booking, and shows a "No packages yet" card when there are none.
 - The server re-reads the tables before each API request, so prices, seats and dates are checked against the latest data when booking.
 - Photos are served from `/api/catalog/image?id=…`.
-- Added countries get a card on Tour Packages automatically once they have a city. They have no flag.
 - A hidden country isn't listed, and new bookings for it are refused. Existing bookings still show normally.
+
+## FAQ page
+
+The questions on `faq.html` are stored in the database (`faq_topics` and `faq_items`) and edited on the admin app's **FAQ** page. The first time the server starts with this version, it creates the tables and fills them with the questions that used to be written into `faq.html`.
+
+- `GET /api/faq` returns the topics in order, each with its shown questions. Hidden questions, and topics with nothing shown, are left out. `js/faq.js` draws them.
+- Answers are plain text: a blank line starts a new paragraph.
+- Each topic's id is its anchor, so `faq.html#payment` jumps to it. The footer's FAQ links are built from the same topics (`js/footer-faq.js`), so a topic renamed or deleted in the admin app changes there too. Each question can be linked as `faq.html#q-<id>`, which opens it.
+
+## Passport photos
+
+When booking, the lead traveler uploads a photo of their passport's photo page, along with their passport number and expiry date. It's required. The browser resizes it (long side at most 2000 pixels, JPEG) before it's sent with the booking. The server checks that it's really a JPEG, PNG or WebP file of at most 4 MB, then stores it in `passport_photos` with the booking.
+
+This site never serves passport photos. Only admins see them, on the admin app's **Payments** page. Bookings made before this have no photo.
 
 ## Messaging a customer
 
@@ -125,3 +133,4 @@ The customer must already have an account. `--chat` labels it as a chat reply in
 - Seats are checked and booked in one database transaction, so two people can't take the last seat.
 - Logins and sign-ups are rate-limited per IP address: 8 failed logins per email, 30 failed logins per IP, and 10 sign-ups per IP, each per 15 minutes. The limits are kept in memory, so they reset when the server restarts.
 - The session cookie is marked `Secure` automatically when the site is served over HTTPS.
+- Passport photos are personal data: they're stored in the database file, which should be backed up and protected like the rest of it, and they're only shown to admins in the admin app.
